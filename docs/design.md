@@ -1,0 +1,174 @@
+# Design
+
+Status: for review, 2026-12-03. Nothing is built.
+
+Proposed name: **Place Card** (`place-launcher` is the working name).
+
+## 1. In short
+
+1. You give it a place. It shows an address card with a copy button on every line.
+2. From the card you open a taxi or delivery app. Where the app accepts the place, it is filled in. Where it does not, the address is copied and you paste it once.
+3. It is an installable web app for Android and PC. On iPhone, an Apple Shortcut comes later.
+4. It does not book, order or compare prices. No service it could use offers that.
+
+The card comes first, because it works with every app and site and depends on nobody's link format. The hand-offs are added on top.
+
+## 2. What the research changed
+
+1. **A Google Maps short link gives the address, not the coordinates.** Four links to businesses were expanded on 2026-12-03. Each led to the business name and its full address as text, and none had coordinates. So a shared business already brings a good address, but it must be looked up to get a point for a taxi. A dropped pin was not tested; it probably carries coordinates and no address.
+2. **The public Nominatim server cannot be used.** Its [policy](https://operations.osmfoundation.org/policies/nominatim/) says that services "whose primary function is related to geocoding must run their own service". It also forbids autocomplete.
+3. **House numbers are often missing from OpenStreetMap.** Section 6 has the numbers. The card must show plainly that the number is missing and let you type it.
+4. **Hosting under `mnaoumov.dev/<path>` would leak saved places.** Every page of one domain shares the same browser storage, so any other page there could read them. The tool needs its own subdomain.
+5. **Documented links are rare.** Of the apps for the first countries, only Uber documents a link with a destination.
+
+## 3. Countries
+
+First: Mexico and Ukraine. The United States can follow, as Lyft and DoorDash need little more. The country decides the order of the card's lines and which apps are shown. It comes from the place, and you can change it.
+
+## 4. App catalog
+
+Nothing below has been tested on a phone yet. No phone was attached on 2026-12-03. Each entry gets its real level and a date once tested.
+
+Levels:
+
+1. **Filled in**: the app opens with the place.
+2. **Copy and open**: the address is copied and the app opens.
+3. **Copy only**: no link opens the app.
+
+A level is claimed only after a phone test. Until then an app is shown as copy and open.
+
+| App | Use | Countries | What is known (source, 2026-12-03) | Link to test |
+| --- | --- | --- | --- | --- |
+| Uber | taxi | MX, UA | [Documented](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction): `https://m.uber.com/looking` with a `drop[0]` JSON object, and the older `setPickup` action. `/ul` and `/looking` are both listed in Uber's iOS app-link file. On a PC, the `/ul` link dropped the destination and ended on a general Uber page; `/looking` returned 404 to a plain request, so a real browser must check it. | `https://m.uber.com/looking?pickup=my_location&drop[0]={"latitude":..,"longitude":..,"addressLine1":..}` (JSON encoded), then `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=..&dropoff[longitude]=..&dropoff[formatted_address]=..` |
+| DiDi | taxi | MX | No document found. | What the app declares |
+| inDrive | taxi | MX | No document found. Its app-link file lists only `/app/` pages. | What the app declares |
+| Cabify | taxi | MX | A [2018 thread](https://github.com/dpa99c/phonegap-launch-navigator/issues/155) quotes Cabify: `cabify:///journey?json=..`. Old. | That link |
+| Uklon | taxi | UA | No document found. | What the app declares |
+| Bolt | taxi | UA | No official document. A [small community project](https://github.com/byshako-dev/bolt-ios-deeplink) says `taxify://action/bookaride` works on iOS. | `taxify://action/bookaride?pickup=my_location&dropoff_latitude=..&dropoff_longitude=..&dropoff_title=..` |
+| Uber Eats | delivery | MX | No address link documented. | Open only |
+| Rappi | delivery | MX | No address link documented. Its app-link file sends nearly every `rappi.com.mx` page to the app. | Open only |
+| DiDi Food | delivery | MX | No address link documented. | Open only |
+| Glovo | delivery | UA | No address link documented. Its app-link file sends nearly every `glovoapp.com` page to the app. | Open only |
+| Lyft | taxi | US | [Lyft's own iOS kit](https://github.com/lyft/Lyft-iOS-sdk/blob/master/Sources/LyftUI/LyftDeepLink.swift) builds it. | `lyft://ridetype?id=lyft&destination[latitude]=..&destination[longitude]=..` |
+| DoorDash | delivery | US | No address link documented for customers. | Open only |
+
+FreeNow and Grab are left out, as they do not serve the first countries. Whether each app still works in each country is part of the phone test.
+
+### 4.1. The phone test
+
+For each installed app:
+
+1. Read which links the app declares (`adb shell dumpsys package <package>`), instead of guessing.
+2. Check whether it answers a plain `geo:` link, Android's standard way to pass a place. Any app that does can be offered with no private link format.
+3. Open each candidate link from Chrome with a public landmark. Record whether the destination is right, wrong or empty.
+4. Try it again with the app not installed.
+5. Never confirm a ride or an order, and never change a saved address.
+
+Link formats change without notice, so each entry stores its test date and app version. The screen shows "not checked lately" after six months.
+
+## 5. Where the place comes from
+
+| Source | How | What it gives |
+| --- | --- | --- |
+| Share from a maps app (Android) | The installed web app is in the Share menu ([Chrome for Android since version 76](https://github.com/mdn/browser-compat-data/blob/main/manifests/webapp/share_target.json); not Firefox, not iOS). Shared links usually arrive in the text field, not the URL field. | Depends on the link |
+| Google Maps short link | The helper follows the redirect; a page may not read it. | Business: name and address. Pin: to be tested. |
+| Apple Maps | [Full links](https://developer.apple.com/documentation/mapkit/unified-map-urls) carry `coordinate`, `address` and `name`. Short ones need the helper. | Address and point |
+| Waze, OpenStreetMap, Organic Maps, `geo:` | Read in the browser. | Point |
+| Current location | Browser permission, then a small map with a pin you can drag. | Point |
+| Search box | The lookup service. | Address and point |
+| Saved place | This device only. | Your own edited card |
+
+An unreadable link is never dropped silently. The card opens with the raw text and an editable search.
+
+## 6. Turning a point into an address, and back
+
+A sample of 15 random points per city was looked up with OpenStreetMap data (Photon, 2026-12-03). It is small, but enough to see the gap:
+
+| City | House number found | Postal code found |
+| --- | --- | --- |
+| New York | 15 | 15 |
+| Warsaw | 13 | 13 |
+| Mexico City | 9 | 15 |
+| Kyiv | 8 | 15 |
+| Lviv | 6 | 15 |
+| Querétaro | 5 | 14 |
+| Bogotá | 3 | 15 |
+
+A found number is only the nearest known one. It can still be wrong.
+
+| Service | Free use | For | Against |
+| --- | --- | --- | --- |
+| Geoapify | [3,000 a day, no card](https://www.geoapify.com/pricing/) | Commercial use allowed, search as you type, keeps requests at most 24 hours | Mostly OpenStreetMap data; credit line required |
+| Google | [10,000 a month, then $5 per 1,000](https://developers.google.com/maps/billing-and-pricing/pricing) | Probably better house numbers in Mexico (not measured) | Needs a billing account; coordinates kept [at most 30 days](https://developers.google.com/maps/documentation/geocoding/policies); whether results may be shown on another company's map must be checked first |
+| Photon | Free, fair use | No key | No promise of service |
+| Nominatim (public) | Not allowed here | | |
+
+**Choice: Geoapify, behind a small adapter so it can be swapped.** It costs nothing, needs no card, and shared Google places already bring Google's own address. Before release, compare it with Google on ten addresses you know. Move to Google only if it is clearly better and its terms allow our map and saved places.
+
+The map is [OpenFreeMap](https://openfreemap.org/): free, no key, no cookies, with the required credits shown.
+
+Rules for the card:
+
+1. Address formats come from Google's open address data (the data behind `libaddressinput`), bundled at build time. It gives the line order, the required lines and the postal code check. For Mexico it has a neighbourhood line labelled as such. For Ukraine the order is street, city, region, postal code.
+2. A line that was not found is empty and marked, never guessed.
+3. Apartment, floor, entrance and courier notes are always typed by you. They are kept with a saved place, and a switch decides whether the one-line form includes them.
+4. Ukrainian and Mexican addresses stay in the local language by default, since local sites expect it. A Latin-letters switch serves foreign shops.
+5. Names and phone numbers are not part of the card.
+
+## 7. Privacy
+
+1. Saved places stay in this browser. There is no account, sync, analytics or cookie. Export and import use a file, since clearing the browser's data deletes them.
+2. The helper takes only POST requests, so a place is never in a web address that a server logs. It keeps nothing.
+3. Cloudflare turns logging **on** by default for [new Workers](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), so it is switched off in the configuration, and a test checks that.
+4. The helper follows links only on a fixed list of maps hosts, at most five steps, so it cannot be used to reach other sites. It also limits requests per minute.
+5. Lookups go through the helper, so Geoapify sees the place but not who asked. The page says so before the first lookup.
+6. Shares arrive by POST and are handled on the device.
+7. Map tiles come straight from OpenFreeMap, which sees the area on screen and your IP address. The map loads only when it is opened or needed.
+
+## 8. Screens
+
+[`mockup.html`](mockup.html) shows three screens: start, address card, and use in an app.
+
+1. Every button is at least 44 pixels high, and the result of a copy is also announced to screen readers.
+2. "Copied" replaces the button text for two seconds.
+3. The support level is written in words under the app's name ("Destination filled in", "Address copied, paste it there"), never only as a colour or icon.
+4. Apps for the place's country come first; pinned apps stay on top.
+5. A web page cannot tell which apps are installed, so every app can be hidden. If an app does not open, the page shows "Did not open? Copy the address or open the website".
+6. Taxi means "go there", delivery means "deliver here". The two are kept in separate groups, so an address is not sent the wrong way round.
+7. On a PC, the hand-off shows a QR code that opens the same card on the phone. The place is in the part of the link after `#`, which is never sent to a server.
+
+## 9. How it is built
+
+1. TypeScript, plain web components and Vite, with MapLibre loaded only for the map. The page is small enough not to need a framework.
+2. The catalog is data: one JSON file per app, checked by a schema, with a test that builds each link from a fixed place.
+3. One Cloudflare Worker serves both the page and the helper (`/api/expand`, `/api/lookup`). Everything is one address, so no cross-site rules apply. The free plan allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and 10 ms of processing each.
+4. Address: `place.mnaoumov.dev`, for the reason in section 2. The domain's name servers are already at Cloudflare.
+5. The card works offline for saved places.
+
+Risk: Google may answer a Worker's address differently from a home connection, for example with a consent page. This is the first thing to try after approval. If it fails, the page asks you to paste the address text.
+
+## 10. iPhone
+
+An Apple Shortcut in the Share menu first. It passes the shared link to the page and costs nothing. A native app ($99 a year) is considered only if people use the Shortcut and find it lacking. The Shortcut comes after Android works.
+
+## 11. Repository
+
+1. Name `place-card`, public, MIT licence, so that others can correct the catalog. It holds no personal addresses; tests use public landmarks.
+2. It is created on GitHub only once this design is approved.
+
+## 12. Order of work
+
+1. Phone test of the catalog (no code needed).
+2. Try the helper on Cloudflare with real short links, including dropped pins.
+3. The address card: paste, share, current location, search, copy.
+4. Saved places, export and import.
+5. Hand-offs, from the tested catalog.
+6. The ten-address comparison, then release.
+7. The Apple Shortcut.
+
+## 13. Others doing part of this
+
+1. [Maps2Uber](https://github.com/vasilyespana/maps2uber-android) (Android, no licence stated) and [maps-to-uber-link](https://github.com/Proyectoscol/maps-to-uber-link) (Chrome extension, MIT) turn a Google Maps place into an Uber link. Uber only, and no address card.
+2. Browser autofill covers your own stored addresses in web forms. It does not cover a friend's home, a hotel or an app.
+
+Both projects use Uber's `/ul/?action=setPickup` link, which is why it is kept as the second one to test.

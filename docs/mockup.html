@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Place Card mock-up</title>
+<style>
+  :root { --bg: #eceff1; --card: #fff; --text: #17212b; --muted: #5b6873; --line: #dde3e8; --accent: #0b6e5f; --warn-bg: #fff3d6; --warn: #7a4b00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1418; --card: #1a2127; --text: #e8edf1; --muted: #9aa7b2; --line: #2c363e; --accent: #4fc3ad; --warn-bg: #3a2d10; --warn: #ffd98a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
+  main { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; }
+  figure { margin: 0; width: 360px; max-width: 100%; }
+  figcaption { font-weight: 600; margin-bottom: 8px; }
+  .screen { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 14px; margin: 16px 0 4px; color: var(--muted); font-weight: 600; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .map { height: 96px; border-radius: 10px; margin: 12px 0; display: grid; place-items: center; border: 1px solid var(--line);
+    background: repeating-linear-gradient(0deg, transparent 0 30px, var(--line) 30px 33px), repeating-linear-gradient(90deg, transparent 0 46px, var(--line) 46px 49px); }
+  .map span { background: var(--card); padding: 4px 10px; border-radius: 99px; font-size: 13px; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--line); }
+  .row > div { flex: 1; min-width: 0; }
+  .label { font-size: 12px; color: var(--muted); }
+  button { font: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--accent); padding: 0 14px; font-weight: 600; }
+  button.primary { background: var(--accent); color: var(--card); border-color: var(--accent); }
+  button.wide { width: 100%; margin-top: 12px; }
+  .input { border: 1px solid var(--line); border-radius: 10px; min-height: 48px; padding: 12px; color: var(--muted); }
+</style>
+<main>
+  <figure>
+    <figcaption>1. Start</figcaption>
+    <div class="screen">
+      <h2>Which place?</h2>
+      <h3>Paste a maps link, or search</h3>
+      <div class="input">Link, address or name</div>
+      <button class="wide primary">Use my location</button>
+      <h3>Saved on this device</h3>
+      <div class="row"><div>Home</div><button>Open</button></div>
+      <div class="row"><div>Office</div><button>Open</button></div>
+      <p class="muted">On Android, you can also tap Share in a maps app and pick Place Card.</p>
+    </div>
+  </figure>
+  <figure>
+    <figcaption>2. Address card (Mexico, from a pin)</figcaption>
+    <div class="screen">
+      <h2>Avenida Ejemplo</h2>
+      <div class="map"><span>Drag the pin to correct it</span></div>
+      <div class="warn">No house number found here. Type it before you copy.</div>
+      <div class="row"><div><div class="label">Street and number</div>Avenida Ejemplo ____</div><button>Copy</button></div>
+      <div class="row"><div><div class="label">Apartment, floor, entrance</div><span class="muted">Add</span></div></div>
+      <div class="row"><div><div class="label">Neighborhood (colonia)</div>Centro</div><button>Copy</button></div>
+      <div class="row"><div><div class="label">Postal code</div>76000</div><button>Copied ✓</button></div>
+      <div class="row"><div><div class="label">City</div>Santiago de Querétaro</div><button>Copy</button></div>
+      <div class="row"><div><div class="label">State</div>Querétaro</div><button>Copy</button></div>
+      <div class="row"><div><div class="label">Country</div>México</div><button>Copy</button></div>
+      <button class="wide">Copy the whole address</button>
+      <button class="wide primary">Use in an app</button>
+    </div>
+  </figure>
+  <figure>
+    <figcaption>3. Use in an app</figcaption>
+    <div class="screen">
+      <h2>Avenida Ejemplo 100</h2>
+      <h3>Go there by taxi</h3>
+      <div class="row"><div>Uber<div class="label">Destination filled in</div></div><button class="primary">Open</button></div>
+      <div class="row"><div>DiDi<div class="label">Address copied, paste it there</div></div><button>Copy and open</button></div>
+      <h3>Deliver here</h3>
+      <div class="row"><div>Rappi<div class="label">Address copied, paste it there</div></div><button>Copy and open</button></div>
+      <div class="row"><div>Uber Eats<div class="label">Address copied, paste it there</div></div><button>Copy and open</button></div>
+      <h3>Anything else</h3>
+      <div class="row"><div>Maps and other apps<div class="label">Android shows what can open it</div></div><button>Choose</button></div>
+      <p class="muted">Apps for Mexico. Pin the ones you use; change the country at any time.</p>
+    </div>
+  </figure>
+</main>
+</html>

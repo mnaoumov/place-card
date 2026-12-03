@@ -2,4 +2,4 @@
 
 Working name; the design may rename it.
 
-The default branch is `main`. Nothing is built yet: the first piece of work is the design write-up under `docs/`, reviewed by the owner before any code.
+The default branch is `main`. Nothing is built yet: the design is [docs/design.md](docs/design.md) (screens in `docs/mockup.html`), and the owner reviews it before any code.
