@@ -3,9 +3,13 @@
  *
  * Follows a maps short link to the full link it stands for.
  *
- * A web page cannot read where a short link redirects to, so the Worker does it. It follows links only on a
- * fixed list of maps hosts and at most {@link MAX_REDIRECTS} steps, so it cannot be used to reach other sites.
- * A redirect to Google's consent page is not followed: the page it was sent to is in its `continue` parameter.
+ * A web page cannot read where a short link redirects to, so the Worker does it. It opens only short links on a
+ * fixed list of hosts, at most {@link MAX_REDIRECTS} of them, so it cannot be used to reach other sites.
+ *
+ * The full maps link a short link leads to is returned WITHOUT being opened: it already holds what the page needs
+ * (the place's name and, for Google, its coordinates), and Google answers a Worker that opens it with its
+ * `/sorry` bot check. For the same reason a redirect to Google's consent or bot-check page is never opened; the
+ * page it was sent to is read from its `continue` parameter.
  */
 
 /**
@@ -13,27 +17,11 @@
  */
 export const MAX_REDIRECTS = 5;
 
-const CONSENT_HOST = 'consent.google.com';
 const CONTINUE_PARAMETER = 'continue';
 const HTTP_REDIRECT_MIN = 300;
 const HTTP_REDIRECT_MAX = 399;
 
-/**
- * Hosts whose every path may be followed.
- */
-const OPEN_HOSTS: ReadonlySet<string> = new Set([
-  'maps.app.goo.gl',
-  'maps.apple',
-  'maps.apple.com',
-  'maps.google.com',
-  'maps.google.com.mx'
-]);
-
-/**
- * Hosts that serve maps only under `/maps`, so only those paths are followed.
- */
-const MAPS_PATH_HOSTS: ReadonlySet<string> = new Set([
-  'goo.gl',
+const GOOGLE_HOSTS: ReadonlySet<string> = new Set([
   'google.com',
   'google.com.mx',
   'www.google.com',
@@ -41,25 +29,30 @@ const MAPS_PATH_HOSTS: ReadonlySet<string> = new Set([
 ]);
 
 const MAPS_PATH_PATTERN = /^\/maps(?:\/|$)/v;
+const SORRY_PATH_PATTERN = /^\/sorry(?:\/|$)/v;
 
 /**
  * Why following stopped.
  */
 export enum ExpandStop {
   /**
-   * The redirect led to Google's consent page; {@link ExpandResult.url} is the page it was sent to.
+   * Google sent the request to its consent or bot-check page; {@link ExpandResult.url} is the page it was sent to.
    */
-  Consent = 'consent',
+  CheckPage = 'check-page',
   /**
-   * The last link answered without a redirect.
+   * A full maps link was reached. It is returned without being opened.
    */
-  Final = 'final',
+  Expanded = 'expanded',
   /**
-   * The next link is not on the host list, so it was returned without being opened.
+   * A short link answered without a redirect, for example because it no longer exists.
+   */
+  NoRedirect = 'no-redirect',
+  /**
+   * The redirect leads to a host that is not a maps host, so it was returned without being opened.
    */
   OtherHost = 'other-host',
   /**
-   * {@link MAX_REDIRECTS} redirects were followed and the last one still redirects.
+   * {@link MAX_REDIRECTS} short links were opened and the last one still leads to another short link.
    */
   TooManyRedirects = 'too-many-redirects'
 }
@@ -105,6 +98,12 @@ export interface ExpandResult {
  */
 export type FetchLink = (url: URL) => Promise<Response>;
 
+interface GetStopParams {
+  readonly isCheckPage: boolean;
+  readonly next: URL;
+  readonly opened: number;
+}
+
 /**
  * Thrown when the link given to {@link expandLink} cannot be expanded at all.
  */
@@ -120,70 +119,81 @@ export class ExpandInputError extends Error {
  *
  * @param params - The link and the way to open it.
  * @returns Where the link leads.
- * @throws {@link ExpandInputError} When the link is not an `https` link on the host list.
+ * @throws {@link ExpandInputError} When the link is not an `https` short link on the host list.
  */
 export async function expandLink(params: ExpandLinkParams): Promise<ExpandResult> {
   const first = parseLink(params.link);
 
-  if (!first || !isFollowable(first)) {
-    throw new ExpandInputError('Only https links on a maps host are expanded.');
+  if (!first || !isShortLink(first)) {
+    throw new ExpandInputError('Only https maps short links are expanded.');
   }
 
   const redirects: string[] = [];
   let current = first;
 
-  for (let step = 0;; step++) {
+  for (let opened = 1;; opened++) {
     const response = await params.fetchLink(current);
     const location = getRedirectLocation(response, current);
     await response.body?.cancel();
 
     if (!location) {
-      return { redirects, status: response.status, stop: ExpandStop.Final, url: current.href };
+      return { redirects, status: response.status, stop: ExpandStop.NoRedirect, url: current.href };
     }
 
-    const consentTarget = getConsentTarget(location);
+    const checkPageTarget = getCheckPageTarget(location);
+    const next = checkPageTarget ?? location;
+    redirects.push(next.href);
+    const stop = getStop({ isCheckPage: checkPageTarget !== null, next, opened });
 
-    if (consentTarget) {
-      redirects.push(consentTarget.href);
-      return { redirects, status: response.status, stop: ExpandStop.Consent, url: consentTarget.href };
+    if (stop) {
+      return { redirects, status: response.status, stop, url: next.href };
     }
 
-    redirects.push(location.href);
-
-    if (!isFollowable(location)) {
-      return { redirects, status: response.status, stop: ExpandStop.OtherHost, url: location.href };
-    }
-
-    if (step + 1 >= MAX_REDIRECTS) {
-      return { redirects, status: response.status, stop: ExpandStop.TooManyRedirects, url: location.href };
-    }
-
-    current = location;
+    current = next;
   }
 }
 
 /**
- * Tells whether a link may be opened by the Worker.
+ * Tells whether a link is a full maps link, which holds the place itself.
  *
  * @param url - The link.
- * @returns `true` for an `https` link on the host list.
+ * @returns `true` for an `https` Google Maps or Apple Maps link that is not a short link.
  */
-export function isFollowable(url: URL): boolean {
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) {
+export function isFullMapsLink(url: URL): boolean {
+  if (!isPlainHttps(url)) {
     return false;
   }
 
   const host = url.hostname.toLowerCase();
-  return OPEN_HOSTS.has(host) || (MAPS_PATH_HOSTS.has(host) && MAPS_PATH_PATTERN.test(url.pathname));
+  return host === 'maps.google.com' || host === 'maps.google.com.mx' || host === 'maps.apple.com'
+    || (GOOGLE_HOSTS.has(host) && MAPS_PATH_PATTERN.test(url.pathname));
 }
 
-function getConsentTarget(location: URL): null | URL {
-  if (location.hostname.toLowerCase() !== CONSENT_HOST) {
+/**
+ * Tells whether a link is a maps short link, the only kind the Worker opens.
+ *
+ * @param url - The link.
+ * @returns `true` for an `https` link on `maps.app.goo.gl`, `goo.gl/maps` or `maps.apple`.
+ */
+export function isShortLink(url: URL): boolean {
+  if (!isPlainHttps(url)) {
+    return false;
+  }
+
+  const host = url.hostname.toLowerCase();
+  return host === 'maps.app.goo.gl' || host === 'maps.apple' || (host === 'goo.gl' && MAPS_PATH_PATTERN.test(url.pathname));
+}
+
+function getCheckPageTarget(location: URL): null | URL {
+  const host = location.hostname.toLowerCase();
+  const isCheckPage = host === 'consent.google.com' || (GOOGLE_HOSTS.has(host) && SORRY_PATH_PATTERN.test(location.pathname));
+
+  if (!isCheckPage) {
     return null;
   }
 
   const target = parseLink(location.searchParams.get(CONTINUE_PARAMETER) ?? '');
-  return target && isFollowable(target) ? target : null;
+  return target && (isFullMapsLink(target) || isShortLink(target)) ? target : null;
 }
 
 function getRedirectLocation(response: Response, base: URL): null | URL {
@@ -193,6 +203,24 @@ function getRedirectLocation(response: Response, base: URL): null | URL {
 
   const location = response.headers.get('location');
   return location ? parseLink(location, base) : null;
+}
+
+function getStop(params: GetStopParams): ExpandStop | null {
+  const { isCheckPage, next, opened } = params;
+
+  if (isFullMapsLink(next)) {
+    return isCheckPage ? ExpandStop.CheckPage : ExpandStop.Expanded;
+  }
+
+  if (!isShortLink(next)) {
+    return ExpandStop.OtherHost;
+  }
+
+  return opened >= MAX_REDIRECTS ? ExpandStop.TooManyRedirects : null;
+}
+
+function isPlainHttps(url: URL): boolean {
+  return url.protocol === 'https:' && !url.username && !url.password && !url.port;
 }
 
 function parseLink(text: string, base?: URL): null | URL {

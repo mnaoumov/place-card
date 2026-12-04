@@ -65,7 +65,7 @@ describe('handleRequest', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({ redirects: [PLACE], status: 200, stop: 'final', url: PLACE });
+    expect(await response.json()).toEqual({ redirects: [PLACE], status: 301, stop: 'expanded', url: PLACE });
     expect(harness.limitedKeys).toEqual(['203.0.113.7']);
   });
 
@@ -113,7 +113,7 @@ describe('handleRequest', () => {
     const response = await handleRequest({ env: createHarness().env, fetchLink, request: post(JSON.stringify({ url: 'https://example.com/' })) });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'Only https links on a maps host are expanded.' });
+    expect(await response.json()).toEqual({ error: 'Only https maps short links are expanded.' });
   });
 
   it('answers 502 when the maps site cannot be reached', async () => {

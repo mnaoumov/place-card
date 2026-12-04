@@ -15,7 +15,7 @@ Status: early. The [design](docs/design.md) was approved on 2026-12-03. It start
 One Cloudflare Worker serves the page and a small helper:
 
 - `POST /api/expand` with `{"url": "<maps short link>"}` follows the link's redirects and answers with the full link it stands for. A web page cannot do this itself, because the browser hides where a redirect leads.
-- It follows links only on a fixed list of maps hosts (Google Maps and Apple Maps), at most five steps, and limits requests per minute, so it cannot be used to reach other sites.
+- It opens only maps short links (`maps.app.goo.gl`, `goo.gl/maps`, `maps.apple`), at most five of them, and limits requests per minute, so it cannot be used to reach other sites. The full Google Maps or Apple Maps link they lead to is returned without being opened: it already holds the place, and Google answers a server that opens it with a bot check.
 - It accepts only POST, so a place is never part of a web address a server could log, and Workers logs are switched off in [`wrangler.jsonc`](wrangler.jsonc), with a test that fails if they are turned on.
 
 ## See also
