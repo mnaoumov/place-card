@@ -5,19 +5,29 @@
  */
 
 import type { FetchLink } from './expand.ts';
+import type { Geocoder } from './lookup.ts';
 
 import {
   ExpandInputError,
   expandLink
 } from './expand.ts';
+import { createGeoapifyGeocoder } from './geoapify.ts';
+import {
+  lookUp,
+  readLookupRequest
+} from './lookup.ts';
 
 /**
- * The largest request body `/api/expand` reads, in bytes. A link is far shorter.
+ * The largest request body `/api/expand` and `/api/lookup` read, in bytes. A link or an address is far shorter.
  */
 export const MAX_BODY_BYTES = 4096;
 
 const API_PREFIX = '/api/';
 const EXPAND_PATH = '/api/expand';
+const LOOKUP_PATH = '/api/lookup';
+const SHARE_PATH = '/share';
+const HTTP_SEE_OTHER = 303;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_METHOD_NOT_ALLOWED = 405;
@@ -49,6 +59,14 @@ export interface Env {
    * The per-minute limit on `/api/expand`.
    */
   readonly EXPAND_RATE_LIMIT: RateLimitBinding;
+  /**
+   * The Geoapify key, a Worker secret. Without it `/api/lookup` answers that lookups are not set up.
+   */
+  readonly GEOAPIFY_API_KEY?: string;
+  /**
+   * The per-minute limit on `/api/lookup`.
+   */
+  readonly LOOKUP_RATE_LIMIT: RateLimitBinding;
 }
 
 /**
@@ -63,6 +81,10 @@ export interface HandleRequestParams {
    * Opens one link without following its redirect.
    */
   readonly fetchLink: FetchLink;
+  /**
+   * The lookup service, or `null` when it is not set up.
+   */
+  readonly geocoder: Geocoder | null;
   /**
    * The incoming request.
    */
@@ -99,12 +121,28 @@ export interface RateLimitOutcome {
   readonly success: boolean;
 }
 
+interface CheckedPost {
+  readonly response: null | Response;
+  readonly text: string;
+}
+
 interface ErrorBody {
   readonly error: string;
 }
 
 interface ExpandRequestBody {
   readonly url?: unknown;
+}
+
+/**
+ * Makes the lookup service the Worker's bindings allow.
+ *
+ * @param env - The bindings.
+ * @returns The Geoapify geocoder, or `null` when no key is set.
+ */
+export function createGeocoder(env: Env): Geocoder | null {
+  const apiKey = env.GEOAPIFY_API_KEY?.trim();
+  return apiKey ? createGeoapifyGeocoder({ apiKey, fetchUrl: async (url) => await fetch(url) }) : null;
 }
 
 /**
@@ -130,32 +168,45 @@ export async function handleRequest(params: HandleRequestParams): Promise<Respon
     return await handleExpand(params);
   }
 
+  if (pathname === LOOKUP_PATH) {
+    return await handleLookup(params);
+  }
+
+  if (pathname === SHARE_PATH && params.request.method === 'POST') {
+    return handleShareFallback(params.request);
+  }
+
   return pathname.startsWith(API_PREFIX)
     ? jsonResponse({ error: 'Not found.' }, HTTP_NOT_FOUND)
     : await params.env.ASSETS.fetch(params.request);
 }
 
-async function handleExpand(params: HandleRequestParams): Promise<Response> {
-  const { env, fetchLink, request } = params;
-
+async function checkPost(request: Request, rateLimit: RateLimitBinding): Promise<CheckedPost> {
   if (request.method !== 'POST') {
-    return jsonResponse({ error: 'Use POST.' }, HTTP_METHOD_NOT_ALLOWED, new Headers({ allow: 'POST' }));
+    return { response: jsonResponse({ error: 'Use POST.' }, HTTP_METHOD_NOT_ALLOWED, new Headers({ allow: 'POST' })), text: '' };
   }
 
   const client = request.headers.get('cf-connecting-ip') ?? UNKNOWN_CLIENT;
-  const { success } = await env.EXPAND_RATE_LIMIT.limit({ key: client });
+  const { success } = await rateLimit.limit({ key: client });
 
   if (!success) {
-    return jsonResponse({ error: 'Too many requests. Try again in a minute.' }, HTTP_TOO_MANY_REQUESTS);
+    return { response: jsonResponse({ error: 'Too many requests. Try again in a minute.' }, HTTP_TOO_MANY_REQUESTS), text: '' };
   }
 
   const text = await request.text();
 
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
-    return jsonResponse({ error: 'The request is too large.' }, HTTP_PAYLOAD_TOO_LARGE);
+  return new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES ? { response: jsonResponse({ error: 'The request is too large.' }, HTTP_PAYLOAD_TOO_LARGE), text: '' } : { response: null, text };
+}
+
+async function handleExpand(params: HandleRequestParams): Promise<Response> {
+  const { env, fetchLink, request } = params;
+  const checked = await checkPost(request, env.EXPAND_RATE_LIMIT);
+
+  if (checked.response) {
+    return checked.response;
   }
 
-  const link = readLink(text);
+  const link = readLink(checked.text);
 
   if (link === null) {
     return jsonResponse({ error: 'Send JSON with a "url" string.' }, HTTP_BAD_REQUEST);
@@ -168,6 +219,43 @@ async function handleExpand(params: HandleRequestParams): Promise<Response> {
       ? jsonResponse({ error: error.message }, HTTP_BAD_REQUEST)
       : jsonResponse({ error: 'The maps site could not be reached.' }, HTTP_BAD_GATEWAY);
   }
+}
+
+async function handleLookup(params: HandleRequestParams): Promise<Response> {
+  const { env, geocoder, request } = params;
+  const checked = await checkPost(request, env.LOOKUP_RATE_LIMIT);
+
+  if (checked.response) {
+    return checked.response;
+  }
+
+  const lookupRequest = readLookupRequest(checked.text);
+
+  if (lookupRequest === null) {
+    return jsonResponse({ error: 'Send JSON with a "query" string or a "point" with "lat" and "lon".' }, HTTP_BAD_REQUEST);
+  }
+
+  if (geocoder === null) {
+    return jsonResponse({ error: 'Address lookups are not set up yet.' }, HTTP_SERVICE_UNAVAILABLE);
+  }
+
+  try {
+    return jsonResponse({ places: await lookUp(geocoder, lookupRequest) });
+  } catch {
+    return jsonResponse({ error: 'The address service could not be reached.' }, HTTP_BAD_GATEWAY);
+  }
+}
+
+/**
+ * The service worker takes a share on the device. This answers only when it did not, for example before it was
+ * installed, and it never reads the shared text (`docs/design.md` section 7 point 6).
+ *
+ * @param request - The share.
+ * @returns A redirect to the start screen, which says the share did not arrive.
+ */
+function handleShareFallback(request: Request): Response {
+  const target = new URL('/?share=missed', request.url);
+  return new Response(null, { headers: { 'cache-control': 'no-store', 'location': target.href }, status: HTTP_SEE_OTHER });
 }
 
 function jsonResponse(body: ErrorBody | object, status = HTTP_OK, headers: Headers | null = null): Response {

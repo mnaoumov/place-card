@@ -7,6 +7,7 @@
 import type { Env } from './handler.ts';
 
 import {
+  createGeocoder,
   fetchWithoutRedirect,
   handleRequest
 } from './handler.ts';
@@ -16,7 +17,7 @@ import {
  */
 const worker = {
   async fetch(request: Request, env: Env): Promise<Response> {
-    return await handleRequest({ env, fetchLink: fetchWithoutRedirect, request });
+    return await handleRequest({ env, fetchLink: fetchWithoutRedirect, geocoder: createGeocoder(env), request });
   }
 };
 

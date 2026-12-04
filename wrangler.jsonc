@@ -10,8 +10,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // Only the helper runs the Worker; every other path is a built file.
-    "run_worker_first": ["/api/*"],
+    // Only the helper runs the Worker, plus /share for a share the service worker missed; every other path is a built file.
+    "run_worker_first": ["/api/*", "/share"],
     "not_found_handling": "single-page-application",
   },
   "ratelimits": [
@@ -21,7 +21,14 @@
       "namespace_id": "8216",
       "simple": { "limit": 30, "period": 60 },
     },
+    {
+      // Lookups cost Geoapify credits (3,000 a day free), so one client gets fewer.
+      "name": "LOOKUP_RATE_LIMIT",
+      "namespace_id": "8217",
+      "simple": { "limit": 20, "period": 60 },
+    },
   ],
+  // GEOAPIFY_API_KEY is a secret: `npx wrangler secret put GEOAPIFY_API_KEY`, and `.dev.vars` for `npm run dev`.
   // Cloudflare turns Workers logs on for new Workers. The helper keeps nothing, so they stay off,
   // and scripts/wrangler-config.test.ts fails if this changes (docs/design.md section 7).
   "observability": {

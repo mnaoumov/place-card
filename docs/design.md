@@ -1,6 +1,6 @@
 # Design
 
-Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9).
+Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9), and step 3, the address card, is built (2026-12-04), waiting only for the Geoapify key to look addresses up.
 
 Name: **Place Card**, repo [`mnaoumov/place-card`](https://github.com/mnaoumov/place-card).
 
