@@ -1,66 +1,223 @@
 :root {
-  --background: #ffffff;
-  --text: #1a1a1a;
-  --muted: #5c5c5c;
-  --accent: #0b57d0;
-  --border: #c4c4c4;
+  --background: #eceff1;
+  --card: #ffffff;
+  --text: #17212b;
+  --muted: #5b6873;
+  --line: #dde3e8;
+  --accent: #0b6e5f;
+  --warn-background: #fff3d6;
+  --warn: #7a4b00;
+  --missing: #b3261e;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #121212;
-    --text: #ececec;
-    --muted: #a8a8a8;
-    --accent: #8ab4f8;
-    --border: #4a4a4a;
+    --background: #0f1418;
+    --card: #1a2127;
+    --text: #e8edf1;
+    --muted: #9aa7b2;
+    --line: #2c363e;
+    --accent: #4fc3ad;
+    --warn-background: #3a2d10;
+    --warn: #ffd98a;
+    --missing: #ffb4ab;
   }
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  font: 16px/1.4 system-ui, sans-serif;
 }
 
 main {
-  max-width: 40rem;
-  margin: 0 auto;
+  max-width: 30rem;
+  margin: 1rem auto;
   padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
 }
 
-form {
-  display: grid;
-  gap: 0.5rem;
+h1,
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.875rem;
 }
 
 input,
-button {
+textarea {
+  width: 100%;
   min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
   font: inherit;
 }
 
-input {
-  padding: 0 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: transparent;
-  color: inherit;
+textarea {
+  resize: vertical;
 }
 
 button {
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--accent);
-  color: var(--background);
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 
-output {
-  display: block;
-  margin-top: 1rem;
-  overflow-wrap: anywhere;
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--card);
+}
+
+button.wide {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+button.copy {
+  flex: none;
+  min-width: 6.5rem;
+}
+
+button.copied {
+  border-color: var(--accent);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--accent);
+}
+
+.muted {
   color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.warn {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--warn-background);
+  color: var(--warn);
+  font-size: 0.875rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.row .label {
+  margin: 0 0 0.25rem;
+}
+
+.row.missing input {
+  border-color: var(--missing);
+  border-style: dashed;
+}
+
+.line-note {
+  margin: 0.25rem 0 0;
+  color: var(--missing);
+  font-size: 0.8125rem;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin: 0.25rem 0 0;
+  color: var(--text);
+  font-weight: normal;
+}
+
+.switch input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+}
+
+.map {
+  height: 16rem;
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: grid;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--text);
+  font-weight: normal;
+  text-align: left;
+}
+
+.choice .label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+footer {
+  max-width: 30rem;
+  margin: 0 auto 1rem;
+  padding: 0 1rem;
 }

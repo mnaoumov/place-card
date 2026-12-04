@@ -8,7 +8,7 @@ A place, from a maps app or your current location, turned into what you need nex
 2. a taxi app opened with the place as the destination;
 3. a delivery app opened with the place as the delivery address, prefilled where the app allows and ready to paste where it does not.
 
-Status: early. The [design](docs/design.md) was approved on 2026-12-03. It starts as a web app for PC and Android, for Mexico first; iPhone comes later. What exists today is the helper that expands maps short links (`/api/expand`), with a one-field preview page at [place.mnaoumov.dev](https://place.mnaoumov.dev).
+Status: early. The [design](docs/design.md) was approved on 2026-12-03. It starts as a web app for PC and Android, for Mexico first; iPhone comes later. What exists today is the address card at [place.mnaoumov.dev](https://place.mnaoumov.dev): paste a maps link, an address or coordinates, share a place from a maps app on Android, or use your location, and get one line per address part with a copy button on each. Address lookups go live once the Geoapify key is set; saved places and the taxi and delivery hand-offs come next.
 
 ## How it works
 
@@ -16,7 +16,10 @@ One Cloudflare Worker serves the page and a small helper:
 
 - `POST /api/expand` with `{"url": "<maps short link>"}` follows the link's redirects and answers with the full link it stands for. A web page cannot do this itself, because the browser hides where a redirect leads.
 - It opens only maps short links (`maps.app.goo.gl`, `goo.gl/maps`, `maps.apple`), at most five of them, and limits requests per minute, so it cannot be used to reach other sites. The full Google Maps or Apple Maps link they lead to is returned without being opened: it already holds the place, and Google answers a server that opens it with a bot check.
-- It accepts only POST, so a place is never part of a web address a server could log, and Workers logs are switched off in [`wrangler.jsonc`](wrangler.jsonc), with a test that fails if they are turned on.
+- `POST /api/lookup` with `{"query": "<address or name>"}` or `{"point": {"lat": .., "lon": ..}}` looks the place up with [Geoapify](https://www.geoapify.com/), so Geoapify sees the place but not who asked. Its key is a Worker secret, `GEOAPIFY_API_KEY`; without it the page says lookups are not set up and still shows what the link held.
+- Both accept only POST, so a place is never part of a web address a server could log, and Workers logs are switched off in [`wrangler.jsonc`](wrangler.jsonc), with a test that fails if they are turned on.
+
+The page reads Google Maps, Apple Maps, Waze, OpenStreetMap and `geo:` links and coordinates on the device. The card's line order and checks come from Google's open address data. The map is [OpenFreeMap](https://openfreemap.org/) and loads only when it is opened. An Android share is taken by the service worker and never leaves the device.
 
 ## See also
 
@@ -32,7 +35,7 @@ Last searched for similar projects on 2026-12-03.
 ```bash
 npm install
 npm run build    # builds the page into dist/
-npm run dev      # builds, then serves the page and the Worker locally
+npm run dev      # builds, then serves the page and the Worker locally; put GEOAPIFY_API_KEY=<key> in .dev.vars for lookups
 npm test
 ```
 

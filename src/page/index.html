@@ -4,20 +4,54 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Turn a shared place into an address card with a copy button on every line." />
+    <meta name="theme-color" content="#0b6e5f" />
     <title>Place Card</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <main>
-      <h1>Place Card</h1>
-      <p>Early preview: paste a maps short link to see the full link it stands for. The address card comes next.</p>
-      <form id="expand-form">
-        <label for="link">Maps link</label>
-        <input id="link" name="link" type="url" inputmode="url" autocomplete="off" required placeholder="https://maps.app.goo.gl/..." />
-        <button type="submit">Expand</button>
-      </form>
-      <output id="result" for="link" aria-live="polite"></output>
+      <section id="start" aria-labelledby="start-heading">
+        <h1 id="start-heading">Which place?</h1>
+        <form id="place-form">
+          <label for="place-input">Paste a maps link, or search</label>
+          <textarea id="place-input" name="place" rows="2" autocomplete="off" placeholder="Link, address or name"></textarea>
+          <button type="submit" class="wide">Find</button>
+        </form>
+        <p id="start-message" class="warn" role="alert" hidden></p>
+        <button id="locate" type="button" class="wide primary">Use my location</button>
+        <p class="muted">On Android, you can also tap Share in a maps app and pick Place Card.</p>
+        <p class="muted">
+          Lookups go through this site, so the address service (Geoapify) sees the place but not who asked. Nothing is
+          kept.
+        </p>
+      </section>
+
+      <section id="location" aria-labelledby="location-heading" hidden>
+        <h1 id="location-heading">Your location</h1>
+        <div id="location-map" class="map" aria-label="Map. Drag the pin to correct your location."></div>
+        <p class="muted">Drag the pin if it is not quite right.</p>
+        <button id="use-location" type="button" class="wide primary">Use this point</button>
+        <button id="cancel-location" type="button" class="wide">Back</button>
+      </section>
+
+      <section id="choices" aria-labelledby="choices-heading" hidden>
+        <h1 id="choices-heading">Which one?</h1>
+        <ul id="choices-list" class="choices"></ul>
+        <button id="choices-back" type="button" class="wide">Back</button>
+      </section>
+
+      <section id="card" aria-label="Address card" hidden></section>
+
+      <div id="announcer" class="visually-hidden" role="status" aria-live="polite"></div>
     </main>
+    <footer class="muted">
+      Addresses by <a href="https://www.geoapify.com/">Geoapify</a>, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+      Map by <a href="https://openfreemap.org/">OpenFreeMap</a>.
+    </footer>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

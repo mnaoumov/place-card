@@ -84,5 +84,8 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "maplibre-gl": "^6.20.0"
+  }
 }
