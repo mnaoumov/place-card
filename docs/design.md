@@ -1,6 +1,6 @@
 # Design
 
-Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9), and step 3, the address card, is built (2026-12-04), waiting only for the Geoapify key to look addresses up.
+Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9), step 3, the address card, is built (2026-12-04), waiting only for the Geoapify key to look addresses up, and step 4, saved places with export and import, is built and tried offline (2026-12-04).
 
 Name: **Place Card**, repo [`mnaoumov/place-card`](https://github.com/mnaoumov/place-card).
 
@@ -132,7 +132,7 @@ Rules for the card:
 
 ## 7. Privacy
 
-1. Saved places stay in this browser. There is no account, sync, analytics or cookie. Export and import use a file, since clearing the browser's data deletes them.
+1. Saved places stay in this browser (`localStorage`). There is no account, sync, analytics or cookie. Export and import use a file, since clearing the browser's data deletes them. An import checks every field of the file, and a place in both keeps its later edit. On the first save the page asks the browser to keep its storage under pressure.
 2. The helper takes only POST requests, so a place is never in a web address that a server logs. It keeps nothing.
 3. Cloudflare turns logging **on** by default for [new Workers](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), so it is switched off in the configuration, and a test checks that.
 4. The helper follows links only on a fixed list of maps hosts, at most five steps, so it cannot be used to reach other sites. It also limits requests per minute.
@@ -158,7 +158,7 @@ Rules for the card:
 2. The catalog is data: one JSON file per app, checked by a schema, with a test that builds each link from a fixed place.
 3. One Cloudflare Worker serves both the page and the helper (`/api/expand`, `/api/lookup`). Everything is one address, so no cross-site rules apply. The free plan allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and 10 ms of processing each.
 4. Address: `place.mnaoumov.dev`, for the reason in section 2. The domain's name servers are already at Cloudflare.
-5. The card works offline for saved places.
+5. The card works offline for saved places. The service worker keeps the page, and the files it names, at install, and answers the page network first and the built files (whose names change with their content) from the cache first. Lookups, the helper and shares are never cached.
 
 Tried on 2026-12-03 from the deployed Worker, with the three links of section 2 point 1, each sent twice. `maps.app.goo.gl` answered the Worker exactly as it answers a home connection: one redirect to the full `/maps/place/` link. Opening that full link from the Worker was the problem: Google sent two of the three to its `/sorry` bot check (not a consent page). So the helper opens only short links and returns the full link unopened, which is all the page needs; a redirect to a consent or bot-check page is never opened, and the link it was sent to is read from its `continue` parameter. With that, all six requests came back as the full link. If Google ever stops answering the Worker, the page asks you to paste the address text.
 

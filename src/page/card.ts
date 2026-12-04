@@ -14,6 +14,7 @@ import type {
 } from './address-format.ts';
 import type { OpenedMap } from './map.ts';
 import type { CardPlace } from './resolve.ts';
+import type { SavedPlace } from './saved-places.ts';
 
 import {
   formatOneLine,
@@ -25,6 +26,11 @@ import {
 } from './address-format.ts';
 import { makeCopyButton } from './copy.ts';
 import { openMap } from './map.ts';
+import {
+  MAX_LINE_LENGTH,
+  MAX_NAME_LENGTH,
+  MAX_NOTES_LENGTH
+} from './saved-places.ts';
 
 /**
  * Parameters for {@link renderCard}.
@@ -35,9 +41,17 @@ export interface RenderCardParams {
    */
   readonly container: HTMLElement;
   /**
+   * Called by the Forget button of a saved place.
+   */
+  readonly onForget: (id: string) => boolean;
+  /**
    * Called when the pin is dragged, to look the new point up.
    */
   readonly onPointMoved: (point: GeoPoint, name: null | string) => Promise<CardPlace>;
+  /**
+   * Called by the Save button.
+   */
+  readonly onSave: (place: SavedPlace) => boolean;
   /**
    * Called by the "Another place" button.
    */
@@ -46,6 +60,10 @@ export interface RenderCardParams {
    * The place.
    */
   readonly place: CardPlace;
+  /**
+   * The saved place the card was opened from, whose edited lines, notes and switches it shows.
+   */
+  readonly saved: null | SavedPlace;
 }
 
 interface DrawnRow {
@@ -65,6 +83,7 @@ interface ShowMapParams {
 }
 
 const NOTES_ROWS = 2;
+const FORGET_CONFIRM_MS = 5000;
 const HOUSE_NUMBER_PATTERN = /\d|\bs\/n\b/iv;
 const EMPTY_VALUES: CardValues = {
   apartment: '',
@@ -81,13 +100,28 @@ const EMPTY_VALUES: CardValues = {
  * looked-up lines are replaced by the new point's.
  */
 class AddressCard {
-  private includeTypedLines = false;
+  private countryCode: null | string = null;
+  private includeTypedLines: boolean;
   private map: null | OpenedMap = null;
-  private notes = '';
-  private plainLatin = false;
+  private nameDraft: null | string;
+  private notes: string;
+  private place: CardPlace;
+  private plainLatin: boolean;
+  private restoredValues: CardValues | null;
+  private saved: null | SavedPlace;
   private values: Record<CardField, string> = { ...EMPTY_VALUES };
 
-  public constructor(private readonly params: RenderCardParams) {}
+  public constructor(private readonly params: RenderCardParams) {
+    const { place, saved } = params;
+    this.place = place;
+    this.saved = saved;
+    this.includeTypedLines = saved?.includeTypedLines ?? false;
+    this.nameDraft = saved?.name ?? null;
+    this.notes = saved?.notes ?? '';
+    this.plainLatin = saved?.plainLatin ?? false;
+    this.restoredValues = saved?.values ?? null;
+    this.countryCode = saved?.countryCode ?? null;
+  }
 
   public closeMap(): void {
     this.map?.close();
@@ -95,17 +129,29 @@ class AddressCard {
   }
 
   public draw(place: CardPlace): void {
-    const countryCode = place.address?.countryCode ?? null;
+    this.place = place;
+
+    if (place.address) {
+      this.countryCode = place.address.countryCode;
+    }
+
+    const { countryCode } = this;
     const format = getAddressFormat(countryCode);
-    const lookedUp = place.address ? getCardValues(place.address, format) : { ...EMPTY_VALUES, country: format.localName ?? '' };
-    this.values = { ...lookedUp, apartment: this.values.apartment };
+
+    if (this.restoredValues) {
+      this.values = { ...this.restoredValues };
+      this.restoredValues = null;
+    } else {
+      const lookedUp = place.address ? getCardValues(place.address, format) : { ...EMPTY_VALUES, country: format.localName ?? '' };
+      this.values = { ...lookedUp, apartment: this.values.apartment };
+    }
 
     this.closeMap();
     // A fresh element per draw, so a redraw drops the old listeners with the old rows.
     const card = element('div', '', 'card');
     this.params.container.replaceChildren(card);
 
-    const heading = element('h2', place.name ?? (this.values.street || 'Address card'));
+    const heading = element('h2', this.saved?.name ?? place.name ?? (this.values.street || 'Address card'));
     heading.tabIndex = -1;
     card.append(heading);
 
@@ -149,6 +195,7 @@ class AddressCard {
         this.plainLatin = isOn;
       }),
       this.drawWholeAddressButton(format),
+      this.drawSaveSection(heading),
       this.drawStartOverButton()
     );
 
@@ -184,6 +231,7 @@ class AddressCard {
     const textarea = document.createElement('textarea');
     textarea.id = id;
     textarea.rows = NOTES_ROWS;
+    textarea.maxLength = MAX_NOTES_LENGTH;
     textarea.value = this.notes;
     textarea.placeholder = 'Gate code, landmark, which door';
     textarea.addEventListener('input', () => {
@@ -206,6 +254,7 @@ class AddressCard {
     input.id = id;
     input.value = this.values[line.field];
     input.autocomplete = 'off';
+    input.maxLength = MAX_LINE_LENGTH;
 
     if (line.typedByUser) {
       input.placeholder = 'Add';
@@ -232,6 +281,86 @@ class AddressCard {
         input.setAttribute('aria-invalid', String(Boolean(problem) && line.required));
       }
     };
+  }
+
+  public drawSaveSection(heading: HTMLElement): HTMLElement {
+    const section = element('div', '', 'save');
+    const id = 'saved-name';
+    const label = element('label', 'Name for this place', 'label');
+    label.htmlFor = id;
+    const input = document.createElement('input');
+    input.id = id;
+    input.autocomplete = 'off';
+    input.maxLength = MAX_NAME_LENGTH;
+    input.value = this.nameDraft ?? this.place.name ?? this.values.street;
+    input.placeholder = 'Home, Office, Grandma';
+    input.addEventListener('input', () => {
+      this.nameDraft = input.value;
+    });
+
+    const save = element('button', '', 'wide');
+    save.type = 'button';
+    const forget = element('button', '', 'wide danger');
+    forget.type = 'button';
+    const status = element('p', '', 'muted');
+    status.setAttribute('role', 'status');
+    let forgetArmedUntil = 0;
+
+    const refresh = (): void => {
+      save.textContent = this.saved ? 'Save changes on this device' : 'Save on this device';
+      forget.textContent = 'Forget this place';
+      forget.hidden = !this.saved;
+      forgetArmedUntil = 0;
+    };
+
+    save.addEventListener('click', () => {
+      const name = input.value.trim();
+
+      if (!name) {
+        status.textContent = 'Give the place a name first.';
+        input.focus();
+        return;
+      }
+
+      const saved = this.toSavedPlace(name, new Date());
+
+      if (this.params.onSave(saved)) {
+        this.saved = saved;
+        heading.textContent = name;
+        status.textContent = `Saved "${name}" on this device.`;
+        refresh();
+      } else {
+        status.textContent = 'The browser did not let the page keep it. Copy the address instead.';
+      }
+    });
+
+    forget.addEventListener('click', () => {
+      const { saved } = this;
+
+      if (!saved) {
+        return;
+      }
+
+      if (Date.now() > forgetArmedUntil) {
+        forgetArmedUntil = Date.now() + FORGET_CONFIRM_MS;
+        forget.textContent = 'Tap again to forget it';
+        status.textContent = '';
+        return;
+      }
+
+      if (this.params.onForget(saved.id)) {
+        this.saved = null;
+        status.textContent = `Forgot "${saved.name}". The card stays open until you leave it.`;
+        refresh();
+        save.focus();
+      } else {
+        status.textContent = 'The browser did not let the page change its saved places.';
+      }
+    });
+
+    refresh();
+    section.append(label, input, save, forget, status);
+    return section;
   }
 
   public drawStartOverButton(): HTMLElement {
@@ -289,6 +418,22 @@ class AddressCard {
   public shown(text: string): string {
     return this.plainLatin ? toPlainLatin(text) : text;
   }
+
+  public toSavedPlace(name: string, now: Date): SavedPlace {
+    const time = now.toISOString();
+    return {
+      countryCode: this.countryCode?.toUpperCase() ?? null,
+      id: this.saved?.id ?? crypto.randomUUID(),
+      includeTypedLines: this.includeTypedLines,
+      name,
+      notes: this.notes,
+      plainLatin: this.plainLatin,
+      point: this.place.point,
+      savedAt: this.saved?.savedAt ?? time,
+      updatedAt: time,
+      values: limitLines(this.values)
+    };
+  }
 }
 
 /**
@@ -339,6 +484,16 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cl
   }
 
   return created;
+}
+
+function limitLines(values: CardValues): CardValues {
+  const limited: Record<CardField, string> = { ...values };
+
+  for (const field of Object.keys(limited) as CardField[]) {
+    limited[field] = limited[field].slice(0, MAX_LINE_LENGTH);
+  }
+
+  return limited;
 }
 
 function runAll(callbacks: readonly (() => void)[]): void {

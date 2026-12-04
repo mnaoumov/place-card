@@ -207,6 +207,17 @@ a {
   font-size: 0.875rem;
 }
 
+.saved,
+.save {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+button.danger {
+  color: var(--missing);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
