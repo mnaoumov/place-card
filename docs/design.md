@@ -15,7 +15,7 @@ The card comes first, because it works with every app and site and depends on no
 
 ## 2. What the research changed
 
-1. **What a Google Maps short link gives depends on where it was shared from.** Four links to businesses, expanded on 2026-12-03, each led to the business name and its full address as text, with no coordinates. Three links copied from Google Maps on a PC the same day (a landmark, a restaurant and a dropped pin, all in Mexico City) each led to a `/maps/place/` link carrying the name and the coordinates (`@lat,lng` and `!3d..!4d..`), and no address. A dropped pin's name is its coordinates in degrees, minutes and seconds. So the card must handle both: an address with no point, which is looked up for a point, and a point with no address, which is looked up for an address.
+1. **What a Google Maps short link gives depends on where it was shared from.** Four links to businesses, expanded on 2026-12-03, each led to the business name and its full address as text, with no coordinates. Three links copied from Google Maps on a PC the same day (a landmark, a restaurant and a dropped pin, all in Mexico City) each led to a `/maps/place/` link carrying the name and the coordinates (`@lat,lng` and `!3d..!4d..`), and no address. A dropped pin's name is its coordinates in degrees, minutes and seconds. The Android app shares differently (Google Maps 26.16.12 on an emulator, 2026-12-04, section 4.2): a business comes as its name and a short link that leads to `/maps/place/<name>/data=...!1s<place id>`, with neither coordinates nor an address; a dropped pin is snapped to the nearest address, and its link carries that full address and the snapped point (`!3d..!4d..`). So the card must handle three cases: an address with no point, which is looked up for a point; a point with no address, which is looked up for an address; and a bare name, which is searched near the user.
 2. **The public Nominatim server cannot be used.** Its [policy](https://operations.osmfoundation.org/policies/nominatim/) says that services "whose primary function is related to geocoding must run their own service". It also forbids autocomplete.
 3. **House numbers are often missing from OpenStreetMap.** Section 6 has the numbers. The card must show plainly that the number is missing and let you type it.
 4. **Hosting under `mnaoumov.dev/<path>` would leak saved places.** Every page of one domain shares the same browser storage, so any other page there could read them. The tool needs its own subdomain.
@@ -27,7 +27,7 @@ First: Mexico only, because that is where the apps can be tested. Ukraine and th
 
 ## 4. App catalog
 
-Nothing below has been tested on a phone yet. No phone was attached on 2026-12-03. Each entry gets its real level and a date once tested.
+No app below has been tested yet. On 2026-12-04 the emulator had none of them installed, because Play needs the owner's Google sign-in; the tests that need no app are in section 4.2. Each entry gets its real level and a date once tested.
 
 Levels:
 
@@ -39,7 +39,7 @@ A level is claimed only after a phone test. Until then an app is shown as copy a
 
 | App | Use | Countries | What is known (source, 2026-12-03) | Link to test |
 | --- | --- | --- | --- | --- |
-| Uber | taxi | MX | [Documented](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction): `https://m.uber.com/looking` with a `drop[0]` JSON object, and the older `setPickup` action. `/ul` and `/looking` are both listed in Uber's iOS app-link file. On a PC, the `/ul` link dropped the destination and ended on a general Uber page; `/looking` returned 404 to a plain request, so a real browser must check it. | `https://m.uber.com/looking?pickup=my_location&drop[0]={"latitude":..,"longitude":..,"addressLine1":..}` (JSON encoded), then `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=..&dropoff[longitude]=..&dropoff[formatted_address]=..` |
+| Uber | taxi | MX | [Documented](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction): `https://m.uber.com/looking` with a `drop[0]` JSON object, and the older `setPickup` action. `/ul` and `/looking` are both listed in Uber's iOS app-link file. On a PC, the `/ul` link dropped the destination and ended on a general Uber page; `/looking` returned 404 to a plain request. In Chrome on Android with no app (2026-12-04, section 4.2), `/looking` filled in the destination and `/ul` went to the Play Store. | `https://m.uber.com/looking?pickup=my_location&drop[0]={"latitude":..,"longitude":..,"addressLine1":..}` (JSON encoded), then `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=..&dropoff[longitude]=..&dropoff[formatted_address]=..` |
 | DiDi | taxi | MX | No document found. | What the app declares |
 | inDrive | taxi | MX | No document found. Its app-link file lists only `/app/` pages. | What the app declares |
 | Cabify | taxi | MX | A [2018 thread](https://github.com/dpa99c/phonegap-launch-navigator/issues/155) quotes Cabify: `cabify:///journey?json=..`. Old. | That link |
@@ -70,6 +70,16 @@ For each installed app:
 5. Never confirm a ride or an order, and never change a saved address.
 
 Link formats change without notice, so each entry stores its test date and app version. The screen shows "not checked lately" after six months.
+
+### 4.2. What was tested without the apps (2026-12-04)
+
+On an Android 17 emulator with Play (Chrome 145.0.7632.218, Google Maps 26.16.12), the location set to Mexico City, no Google account and none of the apps in section 4 installed:
+
+1. **`geo:`** is answered only by Google Maps on a stock image. Which of the apps also answer it waits for them to be installed.
+2. **Uber `/looking` with no app:** Chrome opened `m.uber.com/go/home` with the destination filled in. Uber matched the `drop[0]` object to its own record of the Palacio de Bellas Artes, with its own address and point. Pickup `my_location` stayed empty, because the site had no location permission. So with no app, this link is **filled in** on the web.
+3. **Uber `/ul/?action=setPickup` with no app:** Chrome went to Uber's Play Store page. So with no app, this link only offers the install, and `/looking` is the link to use.
+4. **Google Maps share of a business** (Palacio de Bellas Artes): the text is the name and `https://maps.app.goo.gl/J1wspFP23mJBtCNJ9`. The short link leads to `/maps/place/Palacio+de+Bellas+Artes/data=!4m2!3m1!1s0x85d1f92b75aa014d:0x17d810d20da6e8cf...`, with the name and Google's place id only.
+5. **Google Maps share of a dropped pin** at 19.419634, -99.147786: Maps named it after the nearest street, `C. Doctor Velasco`. The text is that name and `https://maps.app.goo.gl/zTvRWpUv63P5UvjL6`, which leads to `/maps/place/C.+Doctor+Velasco,+Doctores,+Cuauhtémoc,+06720+Ciudad+de+México,+CDMX,+Mexico/data=...!3d19.4199181!4d-99.14808...`. That is the full address and the snapped point, about 30 m from the pin.
 
 ## 5. Where the place comes from
 
