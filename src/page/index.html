@@ -24,6 +24,19 @@
         <p id="start-message" class="warn" role="alert" hidden></p>
         <button id="locate" type="button" class="wide primary">Use my location</button>
         <p class="muted">On Android, you can also tap Share in a maps app and pick Place Card.</p>
+        <section id="saved" class="saved" aria-labelledby="saved-heading">
+          <h2 id="saved-heading">Saved places</h2>
+          <ul id="saved-list" class="choices"></ul>
+          <p id="saved-empty" class="muted">None yet. Save a card to keep it on this device; it opens even offline.</p>
+          <p class="muted">
+            Saved places stay in this browser only. Clearing the browser's data deletes them, so export them to a file now
+            and then, and import that file to bring them back or move them to another browser.
+          </p>
+          <button id="export" type="button" class="wide">Export saved places to a file</button>
+          <button id="import" type="button" class="wide">Import saved places from a file</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden />
+          <p id="saved-message" class="muted" role="status" hidden></p>
+        </section>
         <p class="muted">
           Lookups go through this site, so the address service (Geoapify) sees the place but not who asked. Nothing is
           kept.
