@@ -1,5 +1,30 @@
-# place-launcher
-
-Working name; the repo becomes `place-card` when it is created on GitHub (design section 11).
+# place-card
 
 The default branch is `main`. The design is [docs/design.md](docs/design.md) (screens in `docs/mockup.html`). The owner approved it on 2026-12-03, with Mexico as the only first country. Build in the order of its section 12, and keep the design up to date when a decision changes.
+
+## Filing an issue (for AI agents and humans)
+
+Open issues through the [issue forms](https://github.com/mnaoumov/place-card/issues/new/choose), not as blank issues. Filing from the CLI skips the form: copy every field of the matching form in `.github/ISSUE_TEMPLATE/` as a `### <label>` heading, in the form's order, and fill in each one.
+
+## Commands
+
+| Task             | Command                 |
+| ---------------- | ----------------------- |
+| TypeScript check | `npm run build:compile` |
+| Lint             | `npm run lint`          |
+| Format (check)   | `npm run format:check`  |
+| Spellcheck       | `npm run spellcheck`    |
+| Markdown lint    | `npm run lint:md`       |
+| Test             | `npm run test`          |
+| Build the page   | `npm run build`         |
+| Run locally      | `npm run dev`           |
+| Deploy           | `npm run deploy`        |
+
+## Architecture
+
+- **One Cloudflare Worker serves everything** (`wrangler.jsonc`). Static files come from `dist`, built by Vite from `src/page`. Only `/api/*` runs the Worker code (`assets.run_worker_first`), whose entry is `src/worker/main.ts`.
+- **`src/worker/expand.ts`** follows a maps short link. It opens only `https` short links (`isShortLink`: `maps.app.goo.gl`, `goo.gl/maps`, `maps.apple`), at most `MAX_REDIRECTS` (5), with `redirect: 'manual'`. **It never opens the full maps link a short link leads to (`isFullMapsLink`)**: that link already holds the name and, from Google, the coordinates, and Google answered the deployed Worker's request for it with its `/sorry` bot check for 2 of 3 real links on 2026-12-03 (`docs/design.md` section 9). A redirect to `consent.google.com` or `google.com/sorry` is not opened either: its target is read from the `continue` parameter. A redirect to any other host is returned unopened.
+- **`src/worker/handler.ts`** routes requests and checks `/api/expand`: POST only, a 4 KB body cap, and the `EXPAND_RATE_LIMIT` binding (30 a minute per client address). The link opener is injected, so the unit tests use a fake one and never reach the network.
+- **Workers logs stay off.** `scripts/wrangler-config.test.ts` fails if `observability`, `logpush` or `tail_consumers` would keep request data, or if a `workers.dev` or preview address is turned on.
+- **Tooling** comes from the `typescript-template` setup: ESLint, dprint, cspell (English with British spellings), markdownlint with a link check, commitlint and husky, all run through `jiti scripts/<name>.ts`. `unicorn/no-null` is off, because a mandatory value that can be absent is `null` here.
+- **Deploying** needs a Cloudflare login (`npx wrangler login`). The custom domain `place.mnaoumov.dev` is created by `wrangler deploy` in the `mnaoumov.dev` zone.

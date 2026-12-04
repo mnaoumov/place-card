@@ -1,8 +1,8 @@
 # Design
 
-Status: approved by the owner on 2026-12-03, with Mexico as the only first country. Nothing is built yet; the work follows section 12.
+Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9).
 
-Name: **Place Card**, repo `place-card` (`place-launcher` is the working name until the repo is created).
+Name: **Place Card**, repo [`mnaoumov/place-card`](https://github.com/mnaoumov/place-card).
 
 ## 1. In short
 
@@ -15,7 +15,7 @@ The card comes first, because it works with every app and site and depends on no
 
 ## 2. What the research changed
 
-1. **A Google Maps short link gives the address, not the coordinates.** Four links to businesses were expanded on 2026-12-03. Each led to the business name and its full address as text, and none had coordinates. So a shared business already brings a good address, but it must be looked up to get a point for a taxi. A dropped pin was not tested; it probably carries coordinates and no address.
+1. **What a Google Maps short link gives depends on where it was shared from.** Four links to businesses, expanded on 2026-12-03, each led to the business name and its full address as text, with no coordinates. Three links copied from Google Maps on a PC the same day (a landmark, a restaurant and a dropped pin, all in Mexico City) each led to a `/maps/place/` link carrying the name and the coordinates (`@lat,lng` and `!3d..!4d..`), and no address. A dropped pin's name is its coordinates in degrees, minutes and seconds. So the card must handle both: an address with no point, which is looked up for a point, and a point with no address, which is looked up for an address.
 2. **The public Nominatim server cannot be used.** Its [policy](https://operations.osmfoundation.org/policies/nominatim/) says that services "whose primary function is related to geocoding must run their own service". It also forbids autocomplete.
 3. **House numbers are often missing from OpenStreetMap.** Section 6 has the numbers. The card must show plainly that the number is missing and let you type it.
 4. **Hosting under `mnaoumov.dev/<path>` would leak saved places.** Every page of one domain shares the same browser storage, so any other page there could read them. The tool needs its own subdomain.
@@ -76,7 +76,7 @@ Link formats change without notice, so each entry stores its test date and app v
 | Source | How | What it gives |
 | --- | --- | --- |
 | Share from a maps app (Android) | The installed web app is in the Share menu ([Chrome for Android since version 76](https://github.com/mdn/browser-compat-data/blob/main/manifests/webapp/share_target.json); not Firefox, not iOS). Shared links usually arrive in the text field, not the URL field. | Depends on the link |
-| Google Maps short link | The helper follows the redirect; a page may not read it. | Business: name and address. Pin: to be tested. |
+| Google Maps short link | The helper follows the redirect; a page may not read it. | Name, and either the address or the coordinates (section 2). Pin: coordinates only. |
 | Apple Maps | [Full links](https://developer.apple.com/documentation/mapkit/unified-map-urls) carry `coordinate`, `address` and `name`. Short ones need the helper. | Address and point |
 | Waze, OpenStreetMap, Organic Maps, `geo:` | Read in the browser. | Point |
 | Current location | Browser permission, then a small map with a pin you can drag. | Point |
@@ -150,7 +150,7 @@ Rules for the card:
 4. Address: `place.mnaoumov.dev`, for the reason in section 2. The domain's name servers are already at Cloudflare.
 5. The card works offline for saved places.
 
-Risk: Google may answer a Worker's address differently from a home connection, for example with a consent page. This is the first thing to try after approval. If it fails, the page asks you to paste the address text.
+Tried on 2026-12-03 from the deployed Worker, with the three links of section 2 point 1, each sent twice. `maps.app.goo.gl` answered the Worker exactly as it answers a home connection: one redirect to the full `/maps/place/` link. Opening that full link from the Worker was the problem: Google sent two of the three to its `/sorry` bot check (not a consent page). So the helper opens only short links and returns the full link unopened, which is all the page needs; a redirect to a consent or bot-check page is never opened, and the link it was sent to is read from its `continue` parameter. With that, all six requests came back as the full link. If Google ever stops answering the Worker, the page asks you to paste the address text.
 
 ## 10. iPhone
 
