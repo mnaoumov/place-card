@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "place-card",
+  "main": "src/worker/main.ts",
+  "compatibility_date": "2026-12-01",
+  // The tool has its own subdomain, so its saved places share browser storage with no other page (docs/design.md section 2).
+  "routes": [{ "pattern": "place.mnaoumov.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Only the helper runs the Worker; every other path is a built file.
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "single-page-application",
+  },
+  "ratelimits": [
+    {
+      "name": "EXPAND_RATE_LIMIT",
+      // Any number unique in the account; it names the counter, not a secret.
+      "namespace_id": "8216",
+      "simple": { "limit": 30, "period": 60 },
+    },
+  ],
+  // Cloudflare turns Workers logs on for new Workers. The helper keeps nothing, so they stay off,
+  // and scripts/wrangler-config.test.ts fails if this changes (docs/design.md section 7).
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+  },
+  "logpush": false,
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Place Card</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Place Card</h1>
+      <p>Early preview: paste a maps short link to see the full link it stands for. The address card comes next.</p>
+      <form id="expand-form">
+        <label for="link">Maps link</label>
+        <input id="link" name="link" type="url" inputmode="url" autocomplete="off" required placeholder="https://maps.app.goo.gl/..." />
+        <button type="submit">Expand</button>
+      </form>
+      <output id="result" for="link" aria-live="polite"></output>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
