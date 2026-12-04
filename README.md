@@ -6,4 +6,4 @@ A place, from a maps app or your current location, turned into what you need nex
 2. a taxi app opened with the place as the destination;
 3. a delivery app opened with the place as the delivery address, prefilled where the app allows and ready to paste where it does not.
 
-Status: design. The design write-up comes first; nothing is built yet. Web app first (PC and Android), iOS later.
+Status: the [design](docs/design.md) was approved on 2026-12-03. Nothing is built yet. It starts as a web app for PC and Android, for Mexico first; iPhone comes later.
