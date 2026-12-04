@@ -1,8 +1,8 @@
 # Design
 
-Status: for review, 2026-12-03. Nothing is built.
+Status: approved by the owner on 2026-12-03, with Mexico as the only first country. Nothing is built yet; the work follows section 12.
 
-Proposed name: **Place Card** (`place-launcher` is the working name).
+Name: **Place Card**, repo `place-card` (`place-launcher` is the working name until the repo is created).
 
 ## 1. In short
 
@@ -23,7 +23,7 @@ The card comes first, because it works with every app and site and depends on no
 
 ## 3. Countries
 
-First: Mexico and Ukraine. The United States can follow, as Lyft and DoorDash need little more. The country decides the order of the card's lines and which apps are shown. It comes from the place, and you can change it.
+First: Mexico only, because that is where the apps can be tested. Ukraine and the United States can follow; their apps are kept below under "Later", and the United States needs little more than Lyft and DoorDash. The country decides the order of the card's lines and which apps are shown. It comes from the place, and you can change it.
 
 ## 4. App catalog
 
@@ -39,20 +39,25 @@ A level is claimed only after a phone test. Until then an app is shown as copy a
 
 | App | Use | Countries | What is known (source, 2026-12-03) | Link to test |
 | --- | --- | --- | --- | --- |
-| Uber | taxi | MX, UA | [Documented](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction): `https://m.uber.com/looking` with a `drop[0]` JSON object, and the older `setPickup` action. `/ul` and `/looking` are both listed in Uber's iOS app-link file. On a PC, the `/ul` link dropped the destination and ended on a general Uber page; `/looking` returned 404 to a plain request, so a real browser must check it. | `https://m.uber.com/looking?pickup=my_location&drop[0]={"latitude":..,"longitude":..,"addressLine1":..}` (JSON encoded), then `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=..&dropoff[longitude]=..&dropoff[formatted_address]=..` |
+| Uber | taxi | MX | [Documented](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction): `https://m.uber.com/looking` with a `drop[0]` JSON object, and the older `setPickup` action. `/ul` and `/looking` are both listed in Uber's iOS app-link file. On a PC, the `/ul` link dropped the destination and ended on a general Uber page; `/looking` returned 404 to a plain request, so a real browser must check it. | `https://m.uber.com/looking?pickup=my_location&drop[0]={"latitude":..,"longitude":..,"addressLine1":..}` (JSON encoded), then `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=..&dropoff[longitude]=..&dropoff[formatted_address]=..` |
 | DiDi | taxi | MX | No document found. | What the app declares |
 | inDrive | taxi | MX | No document found. Its app-link file lists only `/app/` pages. | What the app declares |
 | Cabify | taxi | MX | A [2018 thread](https://github.com/dpa99c/phonegap-launch-navigator/issues/155) quotes Cabify: `cabify:///journey?json=..`. Old. | That link |
-| Uklon | taxi | UA | No document found. | What the app declares |
-| Bolt | taxi | UA | No official document. A [small community project](https://github.com/byshako-dev/bolt-ios-deeplink) says `taxify://action/bookaride` works on iOS. | `taxify://action/bookaride?pickup=my_location&dropoff_latitude=..&dropoff_longitude=..&dropoff_title=..` |
 | Uber Eats | delivery | MX | No address link documented. | Open only |
 | Rappi | delivery | MX | No address link documented. Its app-link file sends nearly every `rappi.com.mx` page to the app. | Open only |
 | DiDi Food | delivery | MX | No address link documented. | Open only |
+
+Later, once another country is added:
+
+| App | Use | Countries | What is known (source, 2026-12-03) | Link to test |
+| --- | --- | --- | --- | --- |
+| Uklon | taxi | UA | No document found. | What the app declares |
+| Bolt | taxi | UA | No official document. A [small community project](https://github.com/byshako-dev/bolt-ios-deeplink) says `taxify://action/bookaride` works on iOS. | `taxify://action/bookaride?pickup=my_location&dropoff_latitude=..&dropoff_longitude=..&dropoff_title=..` |
 | Glovo | delivery | UA | No address link documented. Its app-link file sends nearly every `glovoapp.com` page to the app. | Open only |
 | Lyft | taxi | US | [Lyft's own iOS kit](https://github.com/lyft/Lyft-iOS-sdk/blob/master/Sources/LyftUI/LyftDeepLink.swift) builds it. | `lyft://ridetype?id=lyft&destination[latitude]=..&destination[longitude]=..` |
 | DoorDash | delivery | US | No address link documented for customers. | Open only |
 
-FreeNow and Grab are left out, as they do not serve the first countries. Whether each app still works in each country is part of the phone test.
+FreeNow and Grab are left out, as they do not serve these countries. Whether each app still works in each country is part of the phone test.
 
 ### 4.1. The phone test
 
@@ -109,7 +114,7 @@ The map is [OpenFreeMap](https://openfreemap.org/): free, no key, no cookies, wi
 
 Rules for the card:
 
-1. Address formats come from Google's open address data (the data behind `libaddressinput`), bundled at build time. It gives the line order, the required lines and the postal code check. For Mexico it has a neighbourhood line labelled as such. For Ukraine the order is street, city, region, postal code.
+1. Address formats come from Google's open address data (the data behind `libaddressinput`), bundled at build time. It gives the line order, the required lines and the postal code check. For Mexico it has a neighbourhood line labelled as such. Other countries get their own order from the same data when they are added (for Ukraine: street, city, region, postal code).
 2. A line that was not found is empty and marked, never guessed.
 3. Apartment, floor, entrance and courier notes are always typed by you. They are kept with a saved place, and a switch decides whether the one-line form includes them.
 4. Ukrainian and Mexican addresses stay in the local language by default, since local sites expect it. A Latin-letters switch serves foreign shops.
