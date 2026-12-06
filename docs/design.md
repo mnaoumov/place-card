@@ -88,7 +88,8 @@ On an Android 17 emulator with Play (Chrome 145.0.7632.218, Google Maps 26.16.12
 | Share from a maps app (Android) | The installed web app is in the Share menu ([Chrome for Android since version 76](https://github.com/mdn/browser-compat-data/blob/main/manifests/webapp/share_target.json); not Firefox, not iOS). Shared links usually arrive in the text field, not the URL field. | Depends on the link |
 | Google Maps short link | The helper follows the redirect; a page may not read it. | Name, and either the address or the coordinates (section 2). Pin: coordinates only. |
 | Apple Maps | [Full links](https://developer.apple.com/documentation/mapkit/unified-map-urls) carry `coordinate`, `address` and `name`. Short ones need the helper. | Address and point |
-| Waze, OpenStreetMap, Organic Maps, `geo:` | Read in the browser. | Point |
+| Waze, OpenStreetMap, `geo:` | Read in the browser. | Point |
+| Organic Maps | Read in the browser: the `https://omaps.app/<code>/<name>` share decodes the `ge0` code as the app's own parser does (`libs/ge0/parser.cpp`); the `<lat>,<lon>/<name>` form, `om://`, `ge0://` and `ge0.me` too. | Point and name |
 | Current location | Browser permission, then a small map with a pin you can drag. | Point |
 | Search box | The lookup service. | Address and point |
 | Saved place | This device only. | Your own edited card |

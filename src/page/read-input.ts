@@ -8,6 +8,7 @@
 import type { GeoPoint } from '../shared/place.ts';
 
 import { isValidPoint } from '../shared/place.ts';
+import { readOrganicMapsLink } from './organic-maps.ts';
 
 /**
  * Nothing to read.
@@ -71,7 +72,7 @@ export interface ShortLinkReading {
   readonly textBeside: null | string;
 }
 
-const LINK_PATTERN = /(?:https?:\/\/|geo:)\S+/iv;
+const LINK_PATTERN = /(?:https?:\/\/|geo:|om:\/\/|ge0:\/\/)\S+/iv;
 const DECIMAL_PAIR_PATTERN = /^\s*(?<lat>[+\-]?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(?<lon>[+\-]?\d{1,3}(?:\.\d+)?)\s*$/v;
 const DMS_PATTERN = /(?<degrees>\d{1,3})°\s*(?:(?<minutes>\d{1,2}(?:\.\d+)?)['′]\s*)?(?:(?<seconds>\d{1,2}(?:\.\d+)?)(?:"|″|'')\s*)?(?<hemisphere>[NSEW])/giv;
 const GOOGLE_DATA_POINT_PATTERN = /!3d(?<lat>-?\d+(?:\.\d+)?)!4d(?<lon>-?\d+(?:\.\d+)?)/v;
@@ -147,7 +148,7 @@ export function readInput(text: string): InputReading {
 }
 
 /**
- * Reads a full maps link: Google Maps, Apple Maps, Waze, OpenStreetMap or `geo:`.
+ * Reads a full maps link: Google Maps, Apple Maps, Waze, OpenStreetMap, Organic Maps or `geo:`.
  *
  * @param url - The link.
  * @returns What it says about the place, or `null` when it is not a maps link the page can read.
@@ -171,7 +172,12 @@ export function readMapsLink(url: URL): null | PlaceHint {
     return readWazeLink(url);
   }
 
-  return host === 'openstreetmap.org' || host === 'osm.org' ? readOsmLink(url) : null;
+  if (host === 'openstreetmap.org' || host === 'osm.org') {
+    return readOsmLink(url);
+  }
+
+  const organicMapsPlace = readOrganicMapsLink(url);
+  return organicMapsPlace ? { addressText: null, ...organicMapsPlace } : null;
 }
 
 function decodePathSegment(segment: string): string {
