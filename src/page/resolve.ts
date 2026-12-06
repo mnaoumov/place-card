@@ -172,7 +172,7 @@ export async function resolvePoint(point: GeoPoint, name: null | string, api: Ap
 
 async function resolveHint(hint: PlaceHint, api: Api): Promise<Resolution> {
   if (hint.point) {
-    return { kind: 'card', place: { ...await resolvePoint(hint.point, hint.name, api), sharedAddress: hint.addressText } };
+    return { kind: 'card', place: { ...(await resolvePoint(hint.point, hint.name, api)), sharedAddress: hint.addressText } };
   }
 
   const text = hint.addressText ?? hint.name ?? '';

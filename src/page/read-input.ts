@@ -208,7 +208,7 @@ function hintFromText(text: null | string, point: GeoPoint | null): null | Place
     return { addressText: null, name: null, point: point ?? textPoint };
   }
 
-  return !trimmed && !point ? null : { addressText: trimmed || null, name: null, point };
+  return trimmed || point ? { addressText: trimmed || null, name: null, point } : null;
 }
 
 function isShortLink(url: URL): boolean {

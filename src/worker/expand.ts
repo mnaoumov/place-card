@@ -140,10 +140,10 @@ export async function expandLink(params: ExpandLinkParams): Promise<ExpandResult
       return { redirects, status: response.status, stop: ExpandStop.NoRedirect, url: current.href };
     }
 
-    const checkPageTarget = getCheckPageTarget(location);
-    const next = checkPageTarget ?? location;
+    const targetBehindCheckPage = getCheckPageTarget(location);
+    const next = targetBehindCheckPage ?? location;
     redirects.push(next.href);
-    const stop = getStop({ isCheckPage: checkPageTarget !== null, next, opened });
+    const stop = getStop({ isCheckPage: targetBehindCheckPage !== null, next, opened });
 
     if (stop) {
       return { redirects, status: response.status, stop, url: next.href };

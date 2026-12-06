@@ -216,7 +216,7 @@ class AddressCard {
       mapElement.setAttribute('aria-label', 'Map. Drag the pin to correct the place.');
       wrapper.prepend(mapElement);
       status.textContent = 'Loading the map...';
-      // eslint-disable-next-line unicorn/prefer-await -- A click listener cannot be awaited, so the promise is ended here.
+
       this.showMap({ container: mapElement, place, status }).catch(console.error);
     });
 
@@ -274,7 +274,7 @@ class AddressCard {
       row,
       update: (): void => {
         this.values[line.field] = input.value;
-        const problem = checkLine(line, input.value, countryCode);
+        const problem = findLineProblem(line, input.value, countryCode);
         note.textContent = problem ?? '';
         note.hidden = !problem;
         row.classList.toggle('missing', Boolean(problem));
@@ -404,7 +404,6 @@ class AddressCard {
       this.map = await openMap({
         container,
         onMove: (moved) => {
-          // eslint-disable-next-line unicorn/prefer-await -- A drag listener cannot be awaited, so the promise is ended here.
           this.movePin(moved, place, status).catch(console.error);
         },
         point: place.point
@@ -445,24 +444,6 @@ export function renderCard(params: RenderCardParams): void {
   new AddressCard(params).draw(params.place);
 }
 
-function checkLine(line: CardLine, value: string, countryCode: null | string): null | string {
-  if (line.typedByUser) {
-    return null;
-  }
-
-  const trimmed = value.trim();
-
-  if (!trimmed) {
-    return line.required ? 'Not found, and needed. Type it in.' : 'Not found. Type it in if you know it.';
-  }
-
-  if (line.field === 'postalCode' && !isPostalCodeValid(trimmed, getAddressFormat(countryCode))) {
-    return countryCode === 'MX' || countryCode === null ? 'A Mexican postal code has 5 digits.' : 'This postal code does not look right.';
-  }
-
-  return null;
-}
-
 function drawSwitch(text: string, isOn: boolean, onChange: (isOn: boolean) => void): HTMLElement {
   const label = element('label', '', 'switch');
   const checkbox = document.createElement('input');
@@ -484,6 +465,24 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, cl
   }
 
   return created;
+}
+
+function findLineProblem(line: CardLine, value: string, countryCode: null | string): null | string {
+  if (line.typedByUser) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+
+  if (!trimmed) {
+    return line.required ? 'Not found, and needed. Type it in.' : 'Not found. Type it in if you know it.';
+  }
+
+  if (line.field === 'postalCode' && !isPostalCodeValid(trimmed, getAddressFormat(countryCode))) {
+    return countryCode === 'MX' || countryCode === null ? 'A Mexican postal code has 5 digits.' : 'This postal code does not look right.';
+  }
+
+  return null;
 }
 
 function limitLines(values: CardValues): CardValues {

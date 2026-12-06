@@ -130,13 +130,13 @@ describe('expandLink', () => {
   });
 
   it('returns a check page whose target is not a maps link as another host', async () => {
-    const checkPage = 'https://consent.google.com/ml?continue=https://example.com/';
-    const fetchLink = fakeFetch(new Map([[SHORT, checkPage]]));
+    const consentPage = 'https://consent.google.com/ml?continue=https://example.com/';
+    const fetchLink = fakeFetch(new Map([[SHORT, consentPage]]));
 
     const result = await expandLink({ fetchLink, link: SHORT });
 
     expect(result.stop).toBe(ExpandStop.OtherHost);
-    expect(result.url).toBe(checkPage);
+    expect(result.url).toBe(consentPage);
   });
 
   it('returns a link on another host without opening it', async () => {
