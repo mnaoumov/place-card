@@ -58,11 +58,17 @@ export interface GeoapifyResult {
   readonly lat?: number;
   readonly lon?: number;
   readonly name?: string;
+  /**
+   * In Mexico City, the colonia when present.
+   */
   readonly neighbourhood?: string;
   readonly postcode?: string;
   readonly quarter?: string;
   readonly state?: string;
   readonly street?: string;
+  /**
+   * In Mexico City, often a wider area holding several colonias.
+   */
   readonly suburb?: string;
   readonly town?: string;
   readonly village?: string;
@@ -123,8 +129,10 @@ export function createGeoapifyGeocoder(params: CreateGeoapifyGeocoderParams): Ge
 /**
  * Turns one Geoapify result into a place.
  *
- * The neighbourhood is read from `suburb`, `quarter` or `neighbourhood`, never from `district`, which in Mexico
- * City is the borough (alcaldía) rather than the colonia.
+ * The neighbourhood is read from `neighbourhood`, then `quarter`, then `suburb`, never from `district`, which in
+ * Mexico City is the borough (alcaldía) rather than the colonia. In Mexico City `suburb` is often a wider area that
+ * holds several colonias (Roma for Roma Norte, Condesa for Hipódromo, even Roma for the Palacio de Bellas Artes in
+ * Centro), so it is the colonia only when no `neighbourhood` is given (checked live on 2026-12-05).
  *
  * @param result - The result.
  * @returns The place, or `null` when the result has no usable point.
@@ -145,7 +153,7 @@ export function toPlace(result: GeoapifyResult): LookupPlace | null {
     country: text(result.country),
     countryCode: text(result.country_code)?.toUpperCase() ?? null,
     houseNumber: text(result.housenumber),
-    neighbourhood: text(result.suburb ?? result.quarter ?? result.neighbourhood),
+    neighbourhood: text(result.neighbourhood ?? result.quarter ?? result.suburb),
     postalCode: text(result.postcode),
     state: text(result.state),
     street: text(result.street)
