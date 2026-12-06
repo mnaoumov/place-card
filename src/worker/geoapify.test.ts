@@ -59,6 +59,17 @@ describe('toPlace', () => {
     expect(place?.formatted).toBe('');
   });
 
+  it('prefers the neighbourhood to the wider suburb', () => {
+    // Geoapify's answer for Avenida Álvaro Obregón 130 on 2026-12-05.
+    const place = toPlace({ lat: 19.4179, lon: -99.1606, neighbourhood: 'Roma Norte', suburb: 'Roma' });
+
+    expect(place?.address.neighbourhood).toBe('Roma Norte');
+  });
+
+  it('takes the suburb when no neighbourhood is given', () => {
+    expect(toPlace({ lat: 19.4326, lon: -99.1332, suburb: 'Centro' })?.address.neighbourhood).toBe('Centro');
+  });
+
   it('falls back to the town and the quarter', () => {
     const place = toPlace({ lat: 20, lon: -100, quarter: 'Barrio', town: 'Pueblo' });
 

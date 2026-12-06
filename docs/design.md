@@ -120,6 +120,23 @@ A found number is only the nearest known one. It can still be wrong.
 
 **Choice: Geoapify, behind a small adapter so it can be swapped.** It costs nothing, needs no card, and shared Google places already bring Google's own address. Before release, compare it with Google on ten addresses you know. Move to Google only if it is clearly better and its terms allow our map and saved places.
 
+**Live check, 2026-12-05** (the deployed card at `place.mnaoumov.dev`, Geoapify key set):
+
+| Input | `/api/expand` | Lookup | Colonia, postal code |
+| --- | --- | --- | --- |
+| Palacio de Bellas Artes, short link | One 302 to the full link, point 19.4352, -99.1412 | Reverse: Eje Vial Central (Lázaro Cárdenas) SN | Centro, 06050 |
+| Dropped pin at the Zocalo, short link | One 302, point 19.4326, -99.1332 | Reverse: Calle Plaza De La Constitución SN | Centro, 06060 |
+| Casa de los Azulejos, short link | One 302, point 19.4342214, -99.1401815 | Reverse: Calle Condesa SN | Centro, 06000 |
+| Typed "Palacio de Bellas Artes" | | Search: Avenida Juárez, first of 5; the other 4 are in Santo Domingo and Medellín | Centro, 06050 (was Roma before the fix below) |
+| Typed "Avenida Álvaro Obregón 130, Roma Norte" | | Search: Avenida Álvaro Obregón 130 | Roma Norte, 06700 |
+
+What it showed:
+
+1. **`suburb` is not the colonia in Mexico City.** It is often a wider area: Roma for points in Roma Norte, Condesa for Hipódromo, and even Roma for the Palacio de Bellas Artes in Centro. The colonia is in `neighbourhood` when Geoapify gives one (Roma Norte, Hipódromo, Cuauhtémoc on Reforma, Centro), and in `suburb` only when `neighbourhood` is absent (Centro at the Zocalo, Del Carmen in Coyoacán). So the card reads `neighbourhood`, then `quarter`, then `suburb`. `district` is the borough (Cuauhtémoc, Coyoacán) and is never read.
+2. Places on a square or a pedestrian street come back with house number `SN` (sin número), which is the Mexican way to write "no number" and is shown as is.
+3. A reverse lookup gives the nearest street, not the place's own: Bellas Artes reads as Eje Central, Casa de los Azulejos as Calle Condesa. A shared Google place keeps its name from the link, so the card still says what it is.
+4. The country is a bias, not a filter: a typed name finds places in other countries after the Mexican one. That is kept, so a foreign place can still be found.
+
 The map is [OpenFreeMap](https://openfreemap.org/): free, no key, no cookies, with the required credits shown.
 
 Rules for the card:
