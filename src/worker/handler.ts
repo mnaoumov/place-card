@@ -181,26 +181,9 @@ export async function handleRequest(params: HandleRequestParams): Promise<Respon
     : await params.env.ASSETS.fetch(params.request);
 }
 
-async function checkPost(request: Request, rateLimit: RateLimitBinding): Promise<CheckedPost> {
-  if (request.method !== 'POST') {
-    return { response: jsonResponse({ error: 'Use POST.' }, HTTP_METHOD_NOT_ALLOWED, new Headers({ allow: 'POST' })), text: '' };
-  }
-
-  const client = request.headers.get('cf-connecting-ip') ?? UNKNOWN_CLIENT;
-  const { success } = await rateLimit.limit({ key: client });
-
-  if (!success) {
-    return { response: jsonResponse({ error: 'Too many requests. Try again in a minute.' }, HTTP_TOO_MANY_REQUESTS), text: '' };
-  }
-
-  const text = await request.text();
-
-  return new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES ? { response: jsonResponse({ error: 'The request is too large.' }, HTTP_PAYLOAD_TOO_LARGE), text: '' } : { response: null, text };
-}
-
 async function handleExpand(params: HandleRequestParams): Promise<Response> {
   const { env, fetchLink, request } = params;
-  const checked = await checkPost(request, env.EXPAND_RATE_LIMIT);
+  const checked = await validatePost(request, env.EXPAND_RATE_LIMIT);
 
   if (checked.response) {
     return checked.response;
@@ -223,7 +206,7 @@ async function handleExpand(params: HandleRequestParams): Promise<Response> {
 
 async function handleLookup(params: HandleRequestParams): Promise<Response> {
   const { env, geocoder, request } = params;
-  const checked = await checkPost(request, env.LOOKUP_RATE_LIMIT);
+  const checked = await validatePost(request, env.LOOKUP_RATE_LIMIT);
 
   if (checked.response) {
     return checked.response;
@@ -280,4 +263,21 @@ function readLink(text: string): null | string {
 
   const url = typeof body === 'object' && body !== null ? (body as ExpandRequestBody).url : null;
   return typeof url === 'string' ? url : null;
+}
+
+async function validatePost(request: Request, rateLimit: RateLimitBinding): Promise<CheckedPost> {
+  if (request.method !== 'POST') {
+    return { response: jsonResponse({ error: 'Use POST.' }, HTTP_METHOD_NOT_ALLOWED, new Headers({ allow: 'POST' })), text: '' };
+  }
+
+  const client = request.headers.get('cf-connecting-ip') ?? UNKNOWN_CLIENT;
+  const { success } = await rateLimit.limit({ key: client });
+
+  if (!success) {
+    return { response: jsonResponse({ error: 'Too many requests. Try again in a minute.' }, HTTP_TOO_MANY_REQUESTS), text: '' };
+  }
+
+  const text = await request.text();
+
+  return new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES ? { response: jsonResponse({ error: 'The request is too large.' }, HTTP_PAYLOAD_TOO_LARGE), text: '' } : { response: null, text };
 }

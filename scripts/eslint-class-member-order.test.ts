@@ -14,6 +14,8 @@ import { configs } from './eslint-config.ts';
  * The configuration keeps the perfectionist order and turns the unicorn rule off; this pins both halves.
  */
 const REPOSITORY_ROOT = join(import.meta.dirname, '..');
+// Each case starts a type-aware ESLint run, whose cold start alone can outlast the 5 s default on a busy machine.
+const LINT_TEST_TIMEOUT_IN_MILLISECONDS = 60_000;
 
 const CLASS_WITH_PUBLIC_AND_PRIVATE_METHODS = `export class Counter {
   private count = 0;
@@ -36,12 +38,12 @@ describe('ESLint configuration on class member order', () => {
     // The fix moves the public method above the private one, which is the order unicorn rejects.
     const output = result.output ?? CLASS_WITH_PUBLIC_AND_PRIVATE_METHODS;
     expect(output.indexOf('public increment')).toBeLessThan(output.indexOf('private bump'));
-  });
+  }, LINT_TEST_TIMEOUT_IN_MILLISECONDS);
 
   it('should need unicorn/consistent-class-member-order off, because the perfectionist order breaks it', async () => {
     const result = await lintClass([...configs, { files: ['**/*.ts'], rules: { 'unicorn/consistent-class-member-order': 'error' } }]);
     expect(result.messages.map((message) => message.ruleId)).toContain('unicorn/consistent-class-member-order');
-  });
+  }, LINT_TEST_TIMEOUT_IN_MILLISECONDS);
 });
 
 async function lintClass(overrideConfig: typeof configs): Promise<ESLint.LintResult> {

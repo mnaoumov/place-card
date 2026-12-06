@@ -53,7 +53,7 @@ export interface OpenMapParams {
  * @returns The map.
  */
 export async function openMap(params: OpenMapParams): Promise<OpenedMap> {
-  // eslint-disable-next-line no-restricted-syntax -- Lazy on purpose: MapLibre is 1.1 MB and the map is optional.
+  // Lazy on purpose: MapLibre is 1.1 MB and the map is optional.
   const [maplibre] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl.css')]);
   maplibre.setWorkerUrl(mapWorkerUrl);
   const center: [number, number] = [params.point.lon, params.point.lat];

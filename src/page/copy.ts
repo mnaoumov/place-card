@@ -121,7 +121,6 @@ export function makeCopyButton(params: MakeCopyButtonParams): HTMLButtonElement 
   }
 
   button.addEventListener('click', () => {
-    // eslint-disable-next-line unicorn/prefer-await -- A click listener cannot be awaited, so the promise is ended here.
     copy().catch(console.error);
   });
 

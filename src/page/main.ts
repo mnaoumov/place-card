@@ -53,27 +53,27 @@ const LOCATION_TIMEOUT_MS = 15_000;
  * The page's screens and what moves between them.
  */
 class PlacePage {
-  private readonly cancelLocationButton = mustFind('#cancel-location', HTMLButtonElement);
-  private readonly cardScreen = mustFind('#card', HTMLElement);
-  private readonly choicesList = mustFind('#choices-list', HTMLElement);
-  private readonly choicesScreen = mustFind('#choices', HTMLElement);
-  private readonly exportButton = mustFind('#export', HTMLButtonElement);
-  private readonly form = mustFind('#place-form', HTMLFormElement);
-  private readonly importButton = mustFind('#import', HTMLButtonElement);
-  private readonly importFile = mustFind('#import-file', HTMLInputElement);
-  private readonly input = mustFind('#place-input', HTMLTextAreaElement);
-  private readonly locateButton = mustFind('#locate', HTMLButtonElement);
-  private readonly locationMap = mustFind('#location-map', HTMLElement);
+  private readonly cancelLocationButton = findRequired('#cancel-location', HTMLButtonElement);
+  private readonly cardScreen = findRequired('#card', HTMLElement);
+  private readonly choicesList = findRequired('#choices-list', HTMLElement);
+  private readonly choicesScreen = findRequired('#choices', HTMLElement);
+  private readonly exportButton = findRequired('#export', HTMLButtonElement);
+  private readonly form = findRequired('#place-form', HTMLFormElement);
+  private readonly importButton = findRequired('#import', HTMLButtonElement);
+  private readonly importFile = findRequired('#import-file', HTMLInputElement);
+  private readonly input = findRequired('#place-input', HTMLTextAreaElement);
+  private readonly locateButton = findRequired('#locate', HTMLButtonElement);
+  private readonly locationMap = findRequired('#location-map', HTMLElement);
   private locationPoint: GeoPoint | null = null;
-  private readonly locationScreen = mustFind('#location', HTMLElement);
-  private readonly message = mustFind('#start-message', HTMLElement);
+  private readonly locationScreen = findRequired('#location', HTMLElement);
+  private readonly message = findRequired('#start-message', HTMLElement);
   private openedLocationMap: null | OpenedMap = null;
-  private readonly savedEmpty = mustFind('#saved-empty', HTMLElement);
-  private readonly savedList = mustFind('#saved-list', HTMLElement);
-  private readonly savedMessage = mustFind('#saved-message', HTMLElement);
-  private readonly startScreen = mustFind('#start', HTMLElement);
+  private readonly savedEmpty = findRequired('#saved-empty', HTMLElement);
+  private readonly savedList = findRequired('#saved-list', HTMLElement);
+  private readonly savedMessage = findRequired('#saved-message', HTMLElement);
+  private readonly startScreen = findRequired('#start', HTMLElement);
   private readonly store = new SavedPlaceStore(getLocalStorage());
-  private readonly useLocationButton = mustFind('#use-location', HTMLButtonElement);
+  private readonly useLocationButton = findRequired('#use-location', HTMLButtonElement);
 
   public closeLocationMap(): void {
     this.openedLocationMap?.close();
@@ -118,7 +118,7 @@ class PlacePage {
   }
 
   public listen(): void {
-    setAnnouncer(mustFind('#announcer', HTMLElement));
+    setAnnouncer(findRequired('#announcer', HTMLElement));
 
     this.exportButton.addEventListener('click', () => {
       this.exportPlaces();
@@ -161,7 +161,7 @@ class PlacePage {
       this.showScreen(this.startScreen);
     });
 
-    mustFind('#choices-back', HTMLButtonElement).addEventListener('click', () => {
+    findRequired('#choices-back', HTMLButtonElement).addEventListener('click', () => {
       this.showScreen(this.startScreen);
     });
   }
@@ -198,7 +198,6 @@ class PlacePage {
   }
 
   public run(promise: Promise<void>): void {
-    // eslint-disable-next-line unicorn/prefer-await -- Called from listeners that cannot await, so the promise is ended here.
     promise.catch((error: unknown) => {
       console.error(error);
       this.setMessage('Something went wrong. Try again.');
@@ -388,6 +387,16 @@ function describeImport(result: ImportResult): string {
   return `Imported: ${parts.join(', ')}.`;
 }
 
+function findRequired<T extends Element>(selector: string, type: abstract new () => T): T {
+  const found = document.querySelector(selector);
+
+  if (!(found instanceof type)) {
+    throw new TypeError(`The page has no ${type.name} ${selector}.`);
+  }
+
+  return found;
+}
+
 async function getCurrentPoint(): Promise<GeoPoint> {
   return await new Promise((resolvePromise, reject) => {
     navigator.geolocation.getCurrentPosition(
@@ -411,18 +420,8 @@ function getLocalStorage(): KeyValueStorage | null {
 
 function keepStorage(): void {
   // Asks the browser not to clear saved places under storage pressure. The answer changes nothing here.
-  // eslint-disable-next-line unicorn/prefer-await -- Not awaited on purpose: a save does not wait for the answer.
+
   navigator.storage.persist().catch(console.error);
-}
-
-function mustFind<T extends Element>(selector: string, type: abstract new () => T): T {
-  const found = document.querySelector(selector);
-
-  if (!(found instanceof type)) {
-    throw new TypeError(`The page has no ${type.name} ${selector}.`);
-  }
-
-  return found;
 }
 
 async function registerServiceWorker(): Promise<void> {
