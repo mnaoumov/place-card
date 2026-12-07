@@ -8,17 +8,18 @@ Open issues through the [issue forms](https://github.com/mnaoumov/place-card/iss
 
 ## Commands
 
-| Task             | Command                 |
-| ---------------- | ----------------------- |
-| TypeScript check | `npm run build:compile` |
-| Lint             | `npm run lint`          |
-| Format (check)   | `npm run format:check`  |
-| Spellcheck       | `npm run spellcheck`    |
-| Markdown lint    | `npm run lint:md`       |
-| Test             | `npm run test`          |
-| Build the page   | `npm run build`         |
-| Run locally      | `npm run dev`           |
-| Deploy           | `npm run deploy`        |
+| Task             | Command                      |
+| ---------------- | ---------------------------- |
+| Dependency check | `npm run check:dependencies` |
+| TypeScript check | `npm run build:compile`      |
+| Lint             | `npm run lint`               |
+| Format (check)   | `npm run format:check`       |
+| Spellcheck       | `npm run spellcheck`         |
+| Markdown lint    | `npm run lint:md`            |
+| Test             | `npm run test`               |
+| Build the page   | `npm run build`              |
+| Run locally      | `npm run dev`                |
+| Deploy           | `npm run deploy`             |
 
 ## Architecture
 
@@ -29,4 +30,5 @@ Open issues through the [issue forms](https://github.com/mnaoumov/place-card/iss
 - **The page (`src/page`)**: `read-input.ts` reads links and coordinates without the network (`organic-maps.ts` decodes Organic Maps' `ge0` short links, following the app's `libs/ge0/parser.cpp`), `resolve.ts` decides what to look up, `address-format.ts` holds Google's address data for Mexico (and the `ZZ` default) and builds the card's lines, `card.ts` draws the card, `map.ts` loads MapLibre and OpenFreeMap only when a map opens (its worker URL is set explicitly, or tiles stay blank), and `sw.ts` is built as `/sw.js` to take Android shares and keep the page for offline use (its rules are in `offline.ts`: `/api/`, `/share` and `/sw.js` are never cached), and `saved-places.ts` keeps saved places in `localStorage` and reads and writes the export file (`place-card-saved-places`, version 1; an import is untrusted, so every field is checked). `scripts/make-icons.ts` redraws the committed PNG icons.
 - **Workers logs stay off.** `scripts/wrangler-config.test.ts` fails if `observability`, `logpush` or `tail_consumers` would keep request data, or if a `workers.dev` or preview address is turned on.
 - **Tooling** comes from the `typescript-template` setup: ESLint, dprint, cspell (English with British spellings), markdownlint with a link check, commitlint and husky, all run through `jiti scripts/<name>.ts`. `scripts/eslint-config.ts` is the shared `defineEslintConfigs` from `@mnaoumov/typescript-dev-toolkit/linters/eslint-config` plus a short `customConfigs` list: the JSDoc / TSDoc rules for `src/`, the ES2023 and ES2024 `unicorn` re-enables (`lib` is ES2024), and `n/no-unsupported-features/node-builtins` off for `src/page`, which runs in the browser. `vite.config.ts` joins the shared root config files through `editContext`. Every other rule comes from the toolkit (`unicorn/no-null` off among them, because a mandatory value that can be absent is `null` here), and so do the ESLint plugins, so only `eslint-plugin-jsdoc` and `eslint-plugin-tsdoc` are devDependencies. Put a project setting in `customConfigs`, never a copy of a shared block.
+- **`check:dependencies` is the toolkit's `assertCleanDependencies`**: it fails on an npm audit advisory and on any npm warning during install, a blocked install script included. `allowScripts` in `package.json` denies the dprint, esbuild and workerd install scripts, because each tool runs from its prebuilt platform package (`@cloudflare/workerd-<platform>` for workerd, which `wrangler dev` uses). Decide a new one with `npm install-scripts approve|deny <pkg>`. An advisory or warning nothing here can fix goes in `dependency-check-exceptions.json` (`advisory` or `warning`, `reason`, `expires`).
 - **Deploying** needs a Cloudflare login (`npx wrangler login`). The custom domain `place.mnaoumov.dev` is created by `wrangler deploy` in the `mnaoumov.dev` zone.
