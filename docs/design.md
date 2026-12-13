@@ -1,6 +1,6 @@
 # Design
 
-Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9), step 3, the address card, is built (2026-12-04), waiting only for the Geoapify key to look addresses up, and step 4, saved places with export and import, is built and tried offline (2026-12-04).
+Status: approved by the owner on 2026-12-03, with Mexico as the only first country. The work follows section 12; step 2, the short-link helper, is built and tried (section 9), step 3, the address card, is built (2026-12-04), waiting only for the Geoapify key to look addresses up, step 4, saved places with export and import, is built and tried offline (2026-12-04), and step 5, the hand-offs, is built with every app at copy and open (2026-12-13, section 8).
 
 Name: **Place Card**, repo [`mnaoumov/place-card`](https://github.com/mnaoumov/place-card).
 
@@ -36,6 +36,8 @@ Levels:
 3. **Copy only**: no link opens the app.
 
 A level is claimed only after a phone test. Until then an app is shown as copy and open.
+
+The catalog lives in `src/page/catalog/apps`, one JSON file per app, checked against [`app.schema.json`](../src/page/catalog/app.schema.json) when the page loads and by a test that builds each app's link from the Palacio de Bellas Artes. A level other than copy and open is refused without a `tested` date and app version. Each file's `open` link is the one seen to open the app on 2026-12-13 where there is one (Cabify `cabify://`, Rappi `gbrappi://`, DiDi Food `gsodacustomer://`), Uber's `/looking` link with the destination (filled in on the web, section 4.2), DiDi's declared `https://oia.didiglobal.com/g/`, and the website for inDrive and Uber Eats. Raising a level is one edit to that app's file.
 
 | App | Use | Countries | What is known (source, 2026-12-03) | Link to test |
 | --- | --- | --- | --- | --- |
@@ -177,20 +179,20 @@ Rules for the card:
 
 ## 8. Screens
 
-[`mockup.html`](mockup.html) shows three screens: start, address card, and use in an app.
+[`mockup.html`](mockup.html) shows three screens: start, address card, and use in an app. All three are built; "Use in an app" opens from the card with its lines as edited, and copies the whole address the way the card's own button does.
 
 1. Every button is at least 44 pixels high, and the result of a copy is also announced to screen readers.
 2. "Copied" replaces the button text for two seconds.
 3. The support level is written in words under the app's name ("Destination filled in", "Address copied, paste it there"), never only as a colour or icon.
 4. Apps for the place's country come first; pinned apps stay on top.
-5. A web page cannot tell which apps are installed, so every app can be hidden. If an app does not open, the page shows "Did not open? Copy the address or open the website".
+5. A web page cannot tell which apps are installed, so every app can be hidden. If an app does not open, the page shows "Did not open? Copy the address or open the website". It shows it when the page is still in view 2.5 seconds after the open. An `https` link opens in a new tab, so the card stays, and an installed app that claims the link takes it from there. Pinned and hidden apps are kept in this browser (`localStorage`), and a "Pin or hide apps" switch shows the buttons; a hidden app is listed under "Hidden apps" with a Show button. On a phone a last row, "Maps and other apps", opens a `geo:` link so Android offers every app that takes a place.
 6. Taxi means "go there", delivery means "deliver here". The two are kept in separate groups, so an address is not sent the wrong way round.
-7. On a PC, the hand-off shows a QR code that opens the same card on the phone. The place is in the part of the link after `#`, which is never sent to a server.
+7. On a PC, the hand-off shows a QR code that opens the same card on the phone. The place is in the part of the link after `#`, which is never sent to a server. The link is `/#card=` and the card (name, point, lines, notes and both switches) as JSON in base64url, about 500 characters for an ordinary card. The phone checks every field as an import does, opens the card unsaved, and clears the `#` part. A PC is a screen with a fine pointer that can hover. A card too long for a QR code, which takes very long notes, says so instead.
 
 ## 9. How it is built
 
 1. TypeScript, plain web components and Vite, with MapLibre loaded only for the map. The page is small enough not to need a framework.
-2. The catalog is data: one JSON file per app, checked by a schema, with a test that builds each link from a fixed place.
+2. The catalog is data: one JSON file per app, checked by a schema, with a test that builds each link from a fixed place (section 4). The QR code is drawn with [`uqr`](https://github.com/unjs/uqr) (MIT, no dependencies) as an SVG built with DOM calls.
 3. One Cloudflare Worker serves both the page and the helper (`/api/expand`, `/api/lookup`). Everything is one address, so no cross-site rules apply. The free plan allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and 10 ms of processing each.
 4. Address: `place.mnaoumov.dev`, for the reason in section 2. The domain's name servers are already at Cloudflare.
 5. The card works offline for saved places. The service worker keeps the page, and the files it names, at install, and answers the page network first and the built files (whose names change with their content) from the cache first. Lookups, the helper and shares are never cached.

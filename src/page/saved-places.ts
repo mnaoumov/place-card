@@ -15,6 +15,40 @@ import type {
 import { isValidPoint } from '../shared/place.ts';
 
 /**
+ * A card as it travels outside this browser, in a saved place or in a card link.
+ */
+export interface CardSnapshot {
+  /**
+   * The ISO country code the card's lines follow, or `null` for the default.
+   */
+  readonly countryCode: null | string;
+  /**
+   * `true` when the whole address includes the apartment and the notes.
+   */
+  readonly includeTypedLines: boolean;
+  /**
+   * The name the user gave it.
+   */
+  readonly name: string;
+  /**
+   * Courier notes.
+   */
+  readonly notes: string;
+  /**
+   * `true` when copies are in plain Latin letters.
+   */
+  readonly plainLatin: boolean;
+  /**
+   * Where the place is, or `null` when the card had no point.
+   */
+  readonly point: GeoPoint | null;
+  /**
+   * The card's lines, as edited.
+   */
+  readonly values: CardValues;
+}
+
+/**
  * The file was read.
  */
 export interface ImportDone {
@@ -64,35 +98,11 @@ export interface KeyValueStorage {
 /**
  * One saved place: the card as the user left it.
  */
-export interface SavedPlace {
-  /**
-   * The ISO country code the card's lines follow, or `null` for the default.
-   */
-  readonly countryCode: null | string;
+export interface SavedPlace extends CardSnapshot {
   /**
    * A random id, kept across export and import so a re-import updates rather than doubles.
    */
   readonly id: string;
-  /**
-   * `true` when the whole address includes the apartment and the notes.
-   */
-  readonly includeTypedLines: boolean;
-  /**
-   * The name the user gave it.
-   */
-  readonly name: string;
-  /**
-   * Courier notes.
-   */
-  readonly notes: string;
-  /**
-   * `true` when copies are in plain Latin letters.
-   */
-  readonly plainLatin: boolean;
-  /**
-   * Where the place is, or `null` when the card had no point.
-   */
-  readonly point: GeoPoint | null;
   /**
    * When it was first saved, as an ISO date-time.
    */
@@ -101,10 +111,6 @@ export interface SavedPlace {
    * When it was last saved, as an ISO date-time. An import keeps the later of two copies.
    */
   readonly updatedAt: string;
-  /**
-   * The card's lines, as edited.
-   */
-  readonly values: CardValues;
 }
 
 /**
@@ -308,6 +314,33 @@ export function getExportFileName(now: Date): string {
 }
 
 /**
+ * Checks one card as it travels outside this browser: in a saved place, or in a card link. Unknown fields are
+ * dropped.
+ *
+ * @param value - The value.
+ * @returns The card, or `null` when any field is missing or wrong.
+ */
+export function readCardSnapshot(value: unknown): CardSnapshot | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const { countryCode, includeTypedLines, name, notes, plainLatin, point, values } = value;
+
+  if (
+    typeof includeTypedLines !== 'boolean' || typeof plainLatin !== 'boolean' || !isName(name)
+    || !isText(notes, MAX_NOTES_LENGTH) || !isCountryCode(countryCode)
+  ) {
+    return null;
+  }
+
+  const readPoint = point === null ? null : readGeoPoint(point);
+  const readValues = readCardValues(values);
+
+  return !readValues || (point !== null && !readPoint) ? null : { countryCode, includeTypedLines, name, notes, plainLatin, point: readPoint, values: readValues };
+}
+
+/**
  * Checks one place from storage or a file. Unknown fields are dropped.
  *
  * @param value - The value.
@@ -318,20 +351,10 @@ export function readSavedPlace(value: unknown): null | SavedPlace {
     return null;
   }
 
-  const { countryCode, id, includeTypedLines, name, notes, plainLatin, point, savedAt, updatedAt, values } = value;
+  const { id, savedAt, updatedAt } = value;
+  const snapshot = readCardSnapshot(value);
 
-  if (
-    typeof includeTypedLines !== 'boolean' || typeof plainLatin !== 'boolean'
-    || !isId(id) || !isName(name) || !isText(notes, MAX_NOTES_LENGTH) || !isCountryCode(countryCode)
-    || !isDateTime(savedAt) || !isDateTime(updatedAt)
-  ) {
-    return null;
-  }
-
-  const readPoint = point === null ? null : readGeoPoint(point);
-  const readValues = readCardValues(values);
-
-  return !readValues || (point !== null && !readPoint) ? null : { countryCode, id, includeTypedLines, name, notes, plainLatin, point: readPoint, savedAt, updatedAt, values: readValues };
+  return snapshot && isId(id) && isDateTime(savedAt) && isDateTime(updatedAt) ? { ...snapshot, id, savedAt, updatedAt } : null;
 }
 
 function didWritePlaces(storage: KeyValueStorage | null, places: readonly SavedPlace[]): boolean {

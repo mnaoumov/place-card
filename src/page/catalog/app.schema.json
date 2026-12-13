@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://place.mnaoumov.dev/catalog/app.schema.json",
+  "title": "Place Card app catalog entry",
+  "description": "One taxi or delivery app the card can hand a place to (docs/design.md section 4). src/page/catalog.ts checks the same rules when the page loads, and its test checks every file in apps/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "use", "countries", "level", "tested", "open", "website", "source"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "description": "The file's name without .json: lower-case letters and digits.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$"
+    },
+    "name": {
+      "description": "The app's name as the store shows it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "use": {
+      "description": "taxi: go to the place. delivery: deliver to the place.",
+      "enum": ["taxi", "delivery"]
+    },
+    "countries": {
+      "description": "ISO 3166-1 alpha-2 codes of the countries the app serves.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    "level": {
+      "description": "filled-in: the app opens with the place. copy-and-open: the address is copied and the app opens. copy-only: no link opens the app. A level other than copy-and-open needs a phone test in tested.",
+      "enum": ["filled-in", "copy-and-open", "copy-only"]
+    },
+    "tested": {
+      "description": "The phone test the level rests on, or null when none has been made.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["date", "appVersion"],
+          "properties": {
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "appVersion": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "open": {
+      "description": "The link the Open button follows: an address, and query values that may hold {lat}, {lon}, {name} and {address}. A value given as {\"json\": ...} is sent as that object in JSON, where a string that is exactly {lat} or {lon} becomes a number.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9+.-]*:"
+        },
+        "query": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["json"],
+                "properties": {
+                  "json": {
+                    "type": "object"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "website": {
+      "description": "The app's website, offered when the app did not open.",
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "source": {
+      "description": "Where the open link comes from, in a few words.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

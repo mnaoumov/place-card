@@ -1,0 +1,14 @@
+{
+  "$schema": "../app.schema.json",
+  "id": "ubereats",
+  "name": "Uber Eats",
+  "use": "delivery",
+  "countries": ["MX"],
+  "level": "copy-and-open",
+  "tested": null,
+  "open": {
+    "url": "https://www.ubereats.com/mx"
+  },
+  "website": "https://www.ubereats.com/mx",
+  "source": "No address link is documented, so its website (docs/design.md section 4)."
+}
