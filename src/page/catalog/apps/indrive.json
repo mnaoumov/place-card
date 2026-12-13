@@ -1,0 +1,14 @@
+{
+  "$schema": "../app.schema.json",
+  "id": "indrive",
+  "name": "inDrive",
+  "use": "taxi",
+  "countries": ["MX"],
+  "level": "copy-and-open",
+  "tested": null,
+  "open": {
+    "url": "https://indrive.com/es-mx"
+  },
+  "website": "https://indrive.com/es-mx",
+  "source": "No link to the app is known, so its website (docs/design.md section 4)."
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../app.schema.json",
+  "id": "didifood",
+  "name": "DiDi Food",
+  "use": "delivery",
+  "countries": ["MX"],
+  "level": "copy-and-open",
+  "tested": null,
+  "open": {
+    "url": "gsodacustomer://"
+  },
+  "website": "https://www.didi-food.com/es-MX/food/",
+  "source": "Opened the app from Chrome on 2026-12-13, which then asked for a sign-in (docs/design.md section 4.3)."
+}

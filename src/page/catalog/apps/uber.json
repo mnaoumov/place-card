@@ -1,0 +1,25 @@
+{
+  "$schema": "../app.schema.json",
+  "id": "uber",
+  "name": "Uber",
+  "use": "taxi",
+  "countries": ["MX"],
+  "level": "copy-and-open",
+  "tested": null,
+  "open": {
+    "url": "https://m.uber.com/looking",
+    "query": {
+      "pickup": "my_location",
+      "drop[0]": {
+        "json": {
+          "latitude": "{lat}",
+          "longitude": "{lon}",
+          "addressLine1": "{name}",
+          "addressLine2": "{address}"
+        }
+      }
+    }
+  },
+  "website": "https://m.uber.com/",
+  "source": "Uber's documented link. In Chrome on Android with no app it filled in the destination (docs/design.md section 4.2); with the app it is not tested yet."
+}

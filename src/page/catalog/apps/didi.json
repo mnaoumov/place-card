@@ -1,0 +1,14 @@
+{
+  "$schema": "../app.schema.json",
+  "id": "didi",
+  "name": "DiDi",
+  "use": "taxi",
+  "countries": ["MX"],
+  "level": "copy-and-open",
+  "tested": null,
+  "open": {
+    "url": "https://oia.didiglobal.com/g/"
+  },
+  "website": "https://web.didiglobal.com/mx/",
+  "source": "A link the app declares (docs/design.md section 4.3). Not tested yet: its globalOneTravel: link did not open the app."
+}

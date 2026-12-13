@@ -12,9 +12,13 @@ import type {
   CardLine,
   CardValues
 } from './address-format.ts';
+import type { HandOff } from './apps-screen.ts';
 import type { OpenedMap } from './map.ts';
 import type { CardPlace } from './resolve.ts';
-import type { SavedPlace } from './saved-places.ts';
+import type {
+  CardSnapshot,
+  SavedPlace
+} from './saved-places.ts';
 
 import {
   formatOneLine,
@@ -24,7 +28,12 @@ import {
   isPostalCodeValid,
   toPlainLatin
 } from './address-format.ts';
+import { makeCardLink } from './card-link.ts';
 import { makeCopyButton } from './copy.ts';
+import {
+  drawSwitch,
+  element
+} from './dom.ts';
 import { openMap } from './map.ts';
 import {
   MAX_LINE_LENGTH,
@@ -57,6 +66,10 @@ export interface RenderCardParams {
    */
   readonly onStartOver: () => void;
   /**
+   * Called by the "Use in an app" button, with the card as it is now.
+   */
+  readonly onUseInApp: (handOff: HandOff) => void;
+  /**
    * The place.
    */
   readonly place: CardPlace;
@@ -64,6 +77,10 @@ export interface RenderCardParams {
    * The saved place the card was opened from, whose edited lines, notes and switches it shows.
    */
   readonly saved: null | SavedPlace;
+  /**
+   * A card opened from a card link, whose lines, notes and switches it shows. It is not saved here.
+   */
+  readonly snapshot?: CardSnapshot | null;
 }
 
 interface DrawnRow {
@@ -113,14 +130,15 @@ class AddressCard {
 
   public constructor(private readonly params: RenderCardParams) {
     const { place, saved } = params;
+    const restored = saved ?? params.snapshot ?? null;
     this.place = place;
     this.saved = saved;
-    this.includeTypedLines = saved?.includeTypedLines ?? false;
-    this.nameDraft = saved?.name ?? null;
-    this.notes = saved?.notes ?? '';
-    this.plainLatin = saved?.plainLatin ?? false;
-    this.restoredValues = saved?.values ?? null;
-    this.countryCode = saved?.countryCode ?? null;
+    this.includeTypedLines = restored?.includeTypedLines ?? false;
+    this.nameDraft = restored?.name ?? null;
+    this.notes = restored?.notes ?? '';
+    this.plainLatin = restored?.plainLatin ?? false;
+    this.restoredValues = restored?.values ?? null;
+    this.countryCode = restored?.countryCode ?? null;
   }
 
   public closeMap(): void {
@@ -195,6 +213,7 @@ class AddressCard {
         this.plainLatin = isOn;
       }),
       this.drawWholeAddressButton(format),
+      this.drawUseInAppButton(format, heading),
       this.drawSaveSection(heading),
       this.drawStartOverButton()
     );
@@ -373,6 +392,33 @@ class AddressCard {
     return again;
   }
 
+  public drawUseInAppButton(format: AddressFormat, heading: HTMLElement): HTMLElement {
+    const button = element('button', 'Use in an app', 'wide primary');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      const name = (heading.textContent || this.values.street.trim() || 'Address card').slice(0, MAX_NAME_LENGTH);
+      const snapshot: CardSnapshot = {
+        countryCode: this.countryCode?.toUpperCase() ?? null,
+        includeTypedLines: this.includeTypedLines,
+        name,
+        notes: this.notes,
+        plainLatin: this.plainLatin,
+        point: this.place.point,
+        values: limitLines(this.values)
+      };
+      this.params.onUseInApp({
+        cardLink: makeCardLink(snapshot, location.origin),
+        countryCode: snapshot.countryCode,
+        place: {
+          address: this.shown(formatOneLine({ format, includeTypedLines: this.includeTypedLines, notes: this.notes, values: this.values })),
+          name: this.shown(name),
+          point: this.place.point
+        }
+      });
+    });
+    return button;
+  }
+
   public drawWholeAddressButton(format: AddressFormat): HTMLElement {
     const whole = makeCopyButton({
       caption: 'Copy the whole address',
@@ -442,29 +488,6 @@ class AddressCard {
  */
 export function renderCard(params: RenderCardParams): void {
   new AddressCard(params).draw(params.place);
-}
-
-function drawSwitch(text: string, isOn: boolean, onChange: (isOn: boolean) => void): HTMLElement {
-  const label = element('label', '', 'switch');
-  const checkbox = document.createElement('input');
-  checkbox.type = 'checkbox';
-  checkbox.checked = isOn;
-  checkbox.addEventListener('change', () => {
-    onChange(checkbox.checked);
-  });
-  label.append(checkbox, document.createTextNode(` ${text}`));
-  return label;
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text: string, className = ''): HTMLElementTagNameMap[K] {
-  const created = document.createElement(tag);
-  created.textContent = text;
-
-  if (className) {
-    created.className = className;
-  }
-
-  return created;
 }
 
 function findLineProblem(line: CardLine, value: string, countryCode: null | string): null | string {

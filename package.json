@@ -1,6 +1,7 @@
 {
   "name": "place-card",
   "version": "0.0.0",
+  "private": true,
   "description": "Turn a shared place into an address card with copy buttons, and hand it to taxi and delivery apps.",
   "keywords": [
     "address",
@@ -12,16 +13,19 @@
     "url": "https://github.com/mnaoumov/place-card/issues"
   },
   "repository": {
-    "url": "git+https://github.com/mnaoumov/place-card.git",
-    "type": "git"
+    "type": "git",
+    "url": "git+https://github.com/mnaoumov/place-card.git"
   },
   "license": "MIT",
   "author": "Michael Naumov",
   "type": "module",
   "scripts": {
+    "build": "jiti scripts/build.ts",
     "build:compile": "jiti scripts/build-compile.ts",
     "check:dependencies": "jiti scripts/check-dependencies.ts",
     "commit": "jiti scripts/commit.ts",
+    "deploy": "jiti scripts/deploy.ts",
+    "dev": "jiti scripts/dev.ts",
     "format": "jiti scripts/format.ts",
     "format:check": "jiti scripts/format-check.ts",
     "lint": "jiti scripts/lint.ts",
@@ -32,10 +36,12 @@
     "spellcheck": "jiti scripts/spellcheck.ts",
     "test": "jiti scripts/test.ts",
     "test:coverage": "jiti scripts/test-coverage.ts",
-    "test:watch": "jiti scripts/test-watch.ts",
-    "build": "jiti scripts/build.ts",
-    "dev": "jiti scripts/dev.ts",
-    "deploy": "jiti scripts/deploy.ts"
+    "test:watch": "jiti scripts/test-watch.ts"
+  },
+  "allowScripts": {
+    "dprint": false,
+    "esbuild": false,
+    "workerd": false
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
@@ -48,6 +54,10 @@
     "glob": "^14.0.3",
     "katex": "^0.18.2",
     "type-fest": "^5.8.0"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.20.0",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -83,14 +93,5 @@
   },
   "engines": {
     "node": ">=22.0.0"
-  },
-  "private": true,
-  "dependencies": {
-    "maplibre-gl": "^6.20.0"
-  },
-  "allowScripts": {
-    "dprint": false,
-    "esbuild": false,
-    "workerd": false
   }
 }

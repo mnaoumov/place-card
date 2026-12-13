@@ -6,6 +6,7 @@
  */
 
 import type { GeoPoint } from '../shared/place.ts';
+import type { HandOff } from './apps-screen.ts';
 import type { OpenedMap } from './map.ts';
 import type {
   CardPlace,
@@ -13,13 +14,18 @@ import type {
   Resolution
 } from './resolve.ts';
 import type {
+  CardSnapshot,
   ImportResult,
   KeyValueStorage,
   SavedPlace
 } from './saved-places.ts';
 
 import { siteApi } from './api.ts';
+import { AppPreferenceStore } from './app-preferences.ts';
+import { renderAppsScreen } from './apps-screen.ts';
+import { readCardLink } from './card-link.ts';
 import { renderCard } from './card.ts';
+import { CATALOG } from './catalog.ts';
 import {
   announce,
   setAnnouncer
@@ -53,6 +59,8 @@ const LOCATION_TIMEOUT_MS = 15_000;
  * The page's screens and what moves between them.
  */
 class PlacePage {
+  private readonly appPreferences = new AppPreferenceStore(getLocalStorage());
+  private readonly appsScreen = findRequired('#apps', HTMLElement);
   private readonly cancelLocationButton = findRequired('#cancel-location', HTMLButtonElement);
   private readonly cardScreen = findRequired('#card', HTMLElement);
   private readonly choicesList = findRequired('#choices-list', HTMLElement);
@@ -166,6 +174,29 @@ class PlacePage {
     });
   }
 
+  /**
+   * Opens the card a card link carries, as scanned from a QR code on a PC.
+   *
+   * @returns `true` when the link held a card.
+   */
+  public readCardLink(): boolean {
+    const card = readCardLink(location.hash);
+
+    if (card === null) {
+      return false;
+    }
+
+    history.replaceState(null, '', '/');
+
+    if (card === 'unreadable') {
+      this.setMessage('The card link could not be read. Scan the code again, or paste the place here.');
+      return false;
+    }
+
+    this.showCard(cardFromSnapshot(card), null, card);
+    return true;
+  }
+
   public async readShare(): Promise<void> {
     const share = new URLSearchParams(location.search).get('share');
 
@@ -227,7 +258,21 @@ class PlacePage {
     }
   }
 
-  public showCard(place: CardPlace, saved: null | SavedPlace = null): void {
+  public showApps(handOff: HandOff): void {
+    this.showScreen(this.appsScreen);
+    renderAppsScreen({
+      apps: CATALOG,
+      container: this.appsScreen,
+      handOff,
+      onBack: () => {
+        this.showScreen(this.cardScreen);
+        this.cardScreen.querySelector<HTMLElement>('h2')?.focus();
+      },
+      preferences: this.appPreferences
+    });
+  }
+
+  public showCard(place: CardPlace, saved: null | SavedPlace = null, snapshot: CardSnapshot | null = null): void {
     this.setMessage('');
     this.setSavedMessage('');
     this.showScreen(this.cardScreen);
@@ -253,8 +298,12 @@ class PlacePage {
         this.showScreen(this.startScreen);
         this.input.select();
       },
+      onUseInApp: (handOff) => {
+        this.showApps(handOff);
+      },
       place,
-      saved
+      saved,
+      snapshot
     });
   }
 
@@ -325,7 +374,7 @@ class PlacePage {
   }
 
   public showScreen(screen: HTMLElement): void {
-    for (const candidate of [this.startScreen, this.locationScreen, this.choicesScreen, this.cardScreen]) {
+    for (const candidate of [this.startScreen, this.locationScreen, this.choicesScreen, this.cardScreen, this.appsScreen]) {
       candidate.hidden = candidate !== screen;
     }
   }
@@ -362,7 +411,11 @@ class PlacePage {
 }
 
 function cardFromSaved(saved: SavedPlace): CardPlace {
-  return { address: null, name: saved.name, point: saved.point, problem: null, sharedAddress: null };
+  return cardFromSnapshot(saved);
+}
+
+function cardFromSnapshot(card: CardSnapshot): CardPlace {
+  return { address: null, name: card.name, point: card.point, problem: null, sharedAddress: null };
 }
 
 function countPlaces(count: number): string {
@@ -440,5 +493,7 @@ async function registerServiceWorker(): Promise<void> {
 const page = new PlacePage();
 page.listen();
 page.showSavedPlaces();
-page.run(page.readShare());
+if (!page.readCardLink()) {
+  page.run(page.readShare());
+}
 await registerServiceWorker();
