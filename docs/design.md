@@ -27,7 +27,7 @@ First: Mexico only, because that is where the apps can be tested. Ukraine and th
 
 ## 4. App catalog
 
-No app below has been tested yet. On 2026-12-04 the emulator had none of them installed, because Play needs the owner's Google sign-in; the tests that need no app are in section 4.2. Each entry gets its real level and a date once tested.
+No app below has reached a tested level yet. On 2026-12-04 the emulator had none of them installed; the tests that need no app are in section 4.2. On 2026-12-13 four of the seven Mexico apps were installed and checked, and each stopped at a sign-in screen before showing a place (section 4.3). Each entry gets its real level and a date once tested.
 
 Levels:
 
@@ -80,6 +80,23 @@ On an Android 17 emulator with Play (Chrome 145.0.7632.218, Google Maps 26.16.12
 3. **Uber `/ul/?action=setPickup` with no app:** Chrome went to Uber's Play Store page. So with no app, this link only offers the install, and `/looking` is the link to use.
 4. **Google Maps share of a business** (Palacio de Bellas Artes): the text is the name and `https://maps.app.goo.gl/J1wspFP23mJBtCNJ9`. The short link leads to `/maps/place/Palacio+de+Bellas+Artes/data=!4m2!3m1!1s0x85d1f92b75aa014d:0x17d810d20da6e8cf...`, with the name and Google's place id only.
 5. **Google Maps share of a dropped pin** at 19.419634, -99.147786: Maps named it after the nearest street, `C. Doctor Velasco`. The text is that name and `https://maps.app.goo.gl/zTvRWpUv63P5UvjL6`, which leads to `/maps/place/C.+Doctor+Velasco,+Doctores,+Cuauhtémoc,+06720+Ciudad+de+México,+CDMX,+Mexico/data=...!3d19.4199181!4d-99.14808...`. That is the full address and the snapped point, about 30 m from the pin.
+
+### 4.3. Installed on the emulator, not signed in (2026-12-13)
+
+On the same Android 17 emulator (x86_64 image with 16 KB memory pages), signed in to Google Play, with Chrome 158.0.8127.107. Each link was opened from a page in Chrome with the Palacio de Bellas Artes (19.4352, -99.1412). No app was signed in to.
+
+1. **Play refuses three apps on this image**: Uber, Uber Eats and inDrive each show "Your device isn't compatible with this version". Uber offers Uber Lite instead. They need an emulator image with 4 KB pages, and that image needs its own Google sign-in.
+2. **`geo:`** is answered by Google Maps and by **Cabify** only. Rappi, DiDi and DiDi Food do not answer it. Chrome showed the "Open with" choice of Cabify and Maps.
+3. **Every installed app asks for a sign-in before it shows a place.** So none of them has a tested level yet, and each stays at copy and open.
+
+| App | Version | Package | Declared links | From Chrome |
+| --- | --- | --- | --- | --- |
+| Cabify | 8.269.1 | `com.cabify.rider` | `cabify:` (any path), `geo:`, `https://cabify.com/app/journey/*`, `/app/journeys/previous`, `/loyalty_program`, `/cabify_club` | `geo:`, `cabify:///journey?json=..` (with `loc` as an object or an array) and `cabify://` all opened the app, which showed its sign-in screen |
+| Rappi | 8.44.20261125-90069 | `com.grability.rappi` | `gbrappi:`, `https://rappi.sng.link`, store and restaurant pages | `gbrappi://` opened the app: a country choice, then its sign-in screen |
+| DiDi | 7.7.16 | `com.didiglobal.passenger` | `globalOneTravel:`, `globaldidipasnger:` (payment, marketing and sign-in hosts only), `https://oia.didiglobal.com/g`, `/dlp/`, `/ds/`, `/midpage/global` | `globalOneTravel://` did not open the app, twice, though Android lists it as an app for that link. Opened from the launcher, it showed its sign-in screen |
+| DiDi Food | 3.2.26 | `com.xiaojukeji.didi.global.customer` | `gsodacustomer:`, `https://www.didi-food.com/*/food*`, `https://c-h5.didi-food.com/app-link/didifood`, `didi-food.onelink.me`, `https://oia.didiglobal.com/ds` and `/dle` | `gsodacustomer://` opened the app, which showed its sign-in screen |
+
+No document was found for a DiDi or DiDi Food link that carries a place, and none of the declared hosts names one.
 
 ## 5. Where the place comes from
 
