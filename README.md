@@ -8,7 +8,7 @@ A place, from a maps app or your current location, turned into what you need nex
 2. a taxi app opened with the place as the destination;
 3. a delivery app opened with the place as the delivery address, prefilled where the app allows and ready to paste where it does not.
 
-Status: released on 2026-12-14, for Mexico first, as a web app for PC and Android; iPhone comes later. The [design](docs/design.md) was approved on 2026-12-03. It is the address card at [place.mnaoumov.dev](https://place.mnaoumov.dev): paste a maps link, an address or coordinates, share a place from a maps app on Android, or use your location, and get one line per address part with a copy button on each. Save a card to keep it in this browser, with its edited lines, apartment and notes; saved places open offline, and move between browsers as an exported file. From the card, "Use in an app" copies the address and opens a taxi or delivery app for Mexico (Uber, DiDi, inDrive, Uber Eats, Rappi, DiDi Food), with apps you can pin or hide. Each app says in words whether it takes the place: Uber and inDrive open with the destination filled in, and in the others you paste the copied address. On a PC, a QR code opens the same card on your phone.
+Status: released on 2026-12-14, for Mexico first, as a web app for PC and Android, and on iPhone through an Apple Shortcut you make once ([iPhone](#iphone)). The [design](docs/design.md) was approved on 2026-12-03. It is the address card at [place.mnaoumov.dev](https://place.mnaoumov.dev): paste a maps link, an address or coordinates, share a place from a maps app on Android or iPhone, or use your location, and get one line per address part with a copy button on each. Save a card to keep it in this browser, with its edited lines, apartment and notes; saved places open offline, and move between browsers as an exported file. From the card, "Use in an app" copies the address and opens a taxi or delivery app for Mexico (Uber, DiDi, inDrive, Uber Eats, Rappi, DiDi Food), with apps you can pin or hide. Each app says in words whether it takes the place: Uber and inDrive open with the destination filled in, and in the others you paste the copied address. On a PC, a QR code opens the same card on your phone.
 
 ## How it works
 
@@ -20,6 +20,24 @@ One Cloudflare Worker serves the page and a small helper:
 - Both accept only POST, so a place is never part of a web address a server could log, and Workers logs are switched off in [`wrangler.jsonc`](wrangler.jsonc), with a test that fails if they are turned on.
 
 The page reads Google Maps, Apple Maps, Waze, OpenStreetMap and `geo:` links and coordinates on the device. The card's line order and checks come from Google's open address data. The map is [OpenFreeMap](https://openfreemap.org/) and loads only when it is opened. An Android share is taken by the service worker and never leaves the device. Saved places are kept in the browser's own storage, with no account, sync, analytics or cookie, and the service worker keeps the page itself so they open with no connection.
+
+## iPhone
+
+iOS does not let a web app join the Share menu, so an Apple Shortcut does it. It takes what a maps app shares and opens the card page with it. The place travels after `#text=` in the link it opens, and a browser never sends that part to a server, so the place is never in a web address a server could log.
+
+To make it, in the Shortcuts app:
+
+1. Tap **+** to make a new shortcut, and name it `Place Card`.
+2. Open its details (the **i** button, or the name at the top and then **Details**), turn on **Show in Share Sheet**, and tap **Done**.
+3. Tap the input types in the first block, **Receive Any input from Share Sheet**, and keep only **URLs** and **Text**. Set **If there's no input** to **Get Clipboard**, so a copied link works when the shortcut is run from the Home Screen.
+4. Add the **Text** action and put the **Shortcut Input** variable in it. This joins a shared name and link into one text.
+5. Add the **URL Encode** action, set to **Encode**, with the **Text** from step 4 as its input.
+6. Add the **URL** action with `https://place.mnaoumov.dev/#text=` followed by the **URL Encoded Text** variable, with no space between them.
+7. Add the **Open URLs** action.
+
+Then share a place from Apple Maps or Google Maps and pick **Place Card** in the Share menu. The card opens in Safari. A web app added to the Home Screen keeps its own saved places, apart from Safari's.
+
+These steps have not been tried on an iPhone yet.
 
 ## See also
 

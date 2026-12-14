@@ -8,7 +8,7 @@ Name: **Place Card**, repo [`mnaoumov/place-card`](https://github.com/mnaoumov/p
 
 1. You give it a place. It shows an address card with a copy button on every line.
 2. From the card you open a taxi or delivery app. Where the app accepts the place, it is filled in. Where it does not, the address is copied and you paste it once.
-3. It is an installable web app for Android and PC. On iPhone, an Apple Shortcut comes later.
+3. It is an installable web app for Android and PC. On iPhone, an Apple Shortcut in the Share menu opens it (section 10).
 4. It does not book, order or compare prices. No service it could use offers that.
 
 The card comes first, because it works with every app and site and depends on nobody's link format. The hand-offs are added on top.
@@ -124,6 +124,7 @@ On a phone with Android 17 and Chrome 158.0.8127.107, signed in to each app. Rap
 | Source | How | What it gives |
 | --- | --- | --- |
 | Share from a maps app (Android) | The installed web app is in the Share menu ([Chrome for Android since version 76](https://github.com/mdn/browser-compat-data/blob/main/manifests/webapp/share_target.json); not Firefox, not iOS). Shared links usually arrive in the text field, not the URL field. | Depends on the link |
+| Share from a maps app (iPhone) | The Apple Shortcut (section 10) opens the page with the shared text after `#text=`. | Depends on the link |
 | Google Maps short link | The helper follows the redirect; a page may not read it. | Name, and either the address or the coordinates (section 2). Pin: coordinates only. |
 | Apple Maps | [Full links](https://developer.apple.com/documentation/mapkit/unified-map-urls) carry `coordinate`, `address` and `name`. Short ones need the helper. | Address and point |
 | Waze, OpenStreetMap, `geo:` | Read in the browser. | Point |
@@ -235,7 +236,7 @@ Tried on 2026-12-03 from the deployed Worker, with the three links of section 2 
 
 ## 10. iPhone
 
-An Apple Shortcut in the Share menu first. It passes the shared link to the page and costs nothing. A native app ($99 a year) is considered only if people use the Shortcut and find it lacking. The Shortcut comes after Android works.
+An Apple Shortcut in the Share menu first. It passes the shared link to the page and costs nothing. It opens `https://place.mnaoumov.dev/#text=<the shared text, URL encoded>`: the part after `#` never reaches a server, and the page reads it as a paste (`src/page/shared-text.ts`). A signed `.shortcut` file can be made only on a Mac, so the README gives the steps to build it, and a shared iCloud link follows once it is tested on an iPhone. A native app ($99 a year) is considered only if people use the Shortcut and find it lacking. The Shortcut comes after Android works.
 
 ## 11. Repository
 
