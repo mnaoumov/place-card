@@ -46,6 +46,7 @@ import {
   SHARE_CACHE,
   SHARE_KEY
 } from './share.ts';
+import { readSharedText } from './shared-text.ts';
 
 interface SharedFields {
   readonly text?: string;
@@ -226,6 +227,34 @@ class PlacePage {
     if (text.trim()) {
       await this.findPlace(text);
     }
+  }
+
+  /**
+   * Opens the place a shared-text link carries, as the iPhone Shortcut opens it.
+   *
+   * @returns `true` when the link held a shared text.
+   */
+  public readSharedTextLink(): boolean {
+    const shared = readSharedText(location.hash);
+
+    if (shared === null) {
+      return false;
+    }
+
+    history.replaceState(null, '', '/');
+
+    if (shared === 'unreadable') {
+      this.setMessage('The shared place could not be read. Copy the link in the maps app and paste it here.');
+      return true;
+    }
+
+    this.input.value = shared.text;
+
+    if (shared.text.trim()) {
+      this.run(this.findPlace(shared.text));
+    }
+
+    return true;
   }
 
   public run(promise: Promise<void>): void {
@@ -493,7 +522,7 @@ async function registerServiceWorker(): Promise<void> {
 const page = new PlacePage();
 page.listen();
 page.showSavedPlaces();
-if (!page.readCardLink()) {
+if (!page.readCardLink() && !page.readSharedTextLink()) {
   page.run(page.readShare());
 }
 await registerServiceWorker();
