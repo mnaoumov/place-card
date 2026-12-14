@@ -153,11 +153,26 @@ A found number is only the nearest known one. It can still be wrong.
 | Service | Free use | For | Against |
 | --- | --- | --- | --- |
 | Geoapify | [3,000 a day, no card](https://www.geoapify.com/pricing/) | Commercial use allowed, search as you type, keeps requests at most 24 hours | Mostly OpenStreetMap data; credit line required |
-| Google | [10,000 a month, then $5 per 1,000](https://developers.google.com/maps/billing-and-pricing/pricing) | Probably better house numbers in Mexico (not measured) | Needs a billing account; coordinates kept [at most 30 days](https://developers.google.com/maps/documentation/geocoding/policies); whether results may be shown on another company's map must be checked first |
+| Google | [10,000 a month, then $5 per 1,000](https://developers.google.com/maps/billing-and-pricing/pricing) | Better streets and colonias in Mexico (measured below) | Needs a billing account; [its terms](https://cloud.google.com/maps-platform/terms) forbid its results with or near a non-Google map (3.2.3(e)) and forbid caching them (3.2.3(b)); coordinates kept [at most 30 days](https://developers.google.com/maps/documentation/geocoding/policies) |
 | Photon | Free, fair use | No key | No promise of service |
 | Nominatim (public) | Not allowed here | | |
 
-**Choice: Geoapify, behind a small adapter so it can be swapped.** It costs nothing, needs no card, and shared Google places already bring Google's own address. Before release, compare it with Google on ten addresses you know. Move to Google only if it is clearly better and its terms allow our map and saved places.
+**Choice: Geoapify, behind a small adapter so it can be swapped.** It costs nothing, needs no card, and shared Google places already bring Google's own name for the place. Google was to replace it only if it was clearly better and its terms allowed our map and saved places. The comparison below found it better, and its terms rule it out, so Geoapify stays.
+
+**Comparison with Google, 2026-12-14.** Ten public places in six states, each with the address printed on its own website: three archaeological site museums in rural Tlaxcala (all three without a street number), a bookshop in Guadalajara, a museum and a small hotel in San Cristóbal de las Casas, a brewery in El Sauzal (Ensenada), and three branches of one clinic chain in Querétaro (opened recently), Pachuca and Toluca. The query was the website's address without the place's name; Geoapify was asked through `/api/lookup`, Google through a Google Maps search. Each first result was checked against the website:
+
+| Part of the address | Geoapify | Google |
+| --- | --- | --- |
+| Street, and number where the site has one (10 places) | 7 | 10 |
+| Colonia (7 places whose site names one) | 0 | 5 |
+| Postal code (8 places whose site prints one) | 6 | 6 |
+
+1. **Geoapify gave no colonia at all**, in 10 text lookups and in 10 reverse lookups at each place's map point. Outside Mexico City OpenStreetMap rarely has neighbourhood areas, so the card's colonia line stays empty and marked there (rule 2 below). Google gave one even where the query had none (Barrio del Cerrillo, Barrio de Guadalupe, Manchuria).
+2. Geoapify's three street misses: a site museum found as the road beside it with a postal code from Puebla, a downtown address found only as its area, and `43A` found as number 43 on a different street 800 m away.
+3. Both missed postal codes: Google gave 90712 for a site whose own page says 90710, and 44160 for the bookshop's 44180 (its own place card has 44180); Geoapify gave 90725 for the same 90710.
+4. Google's answer for a bare point was not measured: Google Maps shows only a plus code for one, and the Geocoding API needs a billing account.
+
+Google is clearly better on the colonia, and [its terms](https://cloud.google.com/maps-platform/terms) rule it out twice: 3.2.3(e) forbids using its core services "with or near a non-Google Map", and the card's map is OpenFreeMap; 3.2.3(b) forbids caching its content, and saved places keep the address. So the gap is to be closed without Google: a later step offers the colonias of the found postal code, from the list Correos de México publishes, for the colonia line.
 
 **Live check, 2026-12-05** (the deployed card at `place.mnaoumov.dev`, Geoapify key set):
 
