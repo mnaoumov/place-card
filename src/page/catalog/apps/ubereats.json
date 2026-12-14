@@ -5,10 +5,13 @@
   "use": "delivery",
   "countries": ["MX"],
   "level": "copy-and-open",
-  "tested": null,
+  "tested": {
+    "date": "2026-12-13",
+    "appVersion": "6.352.10001"
+  },
   "open": {
     "url": "https://www.ubereats.com/mx"
   },
   "website": "https://www.ubereats.com/mx",
-  "source": "No address link is documented, so its website (docs/design.md section 4)."
+  "source": "The app opens its website links. This one opens the home screen and takes no place (docs/design.md section 4.4)."
 }

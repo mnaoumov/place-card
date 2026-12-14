@@ -4,11 +4,14 @@
   "name": "inDrive",
   "use": "taxi",
   "countries": ["MX"],
-  "level": "copy-and-open",
-  "tested": null,
+  "level": "filled-in",
+  "tested": {
+    "date": "2026-12-13",
+    "appVersion": "5.197.0"
+  },
   "open": {
-    "url": "https://indrive.com/es-mx"
+    "url": "intent:{lat},{lon}?q={lat},{lon}({name})#Intent;scheme=geo;package=sinet.startup.inDriver;end"
   },
   "website": "https://indrive.com/es-mx",
-  "source": "No link to the app is known, so its website (docs/design.md section 4)."
+  "source": "The app answers Android's geo: link, which is aimed at it here (docs/design.md section 4.4)."
 }

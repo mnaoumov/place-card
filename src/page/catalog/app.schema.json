@@ -63,7 +63,7 @@
       ]
     },
     "open": {
-      "description": "The link the Open button follows: an address, and query values that may hold {lat}, {lon}, {name} and {address}. A value given as {\"json\": ...} is sent as that object in JSON, where a string that is exactly {lat} or {lon} becomes a number.",
+      "description": "The link the Open button follows: an address and query values, which may hold {lat}, {lon}, {name} and {address}. An intent: address aims an Android link at one app by its package. A value given as {\"json\": ...} is sent as that object in JSON, where a string that is exactly {lat} or {lon} becomes a number.",
       "type": "object",
       "additionalProperties": false,
       "required": ["url"],

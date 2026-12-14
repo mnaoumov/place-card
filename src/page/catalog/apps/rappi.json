@@ -5,10 +5,13 @@
   "use": "delivery",
   "countries": ["MX"],
   "level": "copy-and-open",
-  "tested": null,
+  "tested": {
+    "date": "2026-12-13",
+    "appVersion": "8.44.20261125-90069"
+  },
   "open": {
     "url": "gbrappi://"
   },
   "website": "https://www.rappi.com.mx/",
-  "source": "Opened the app from Chrome on 2026-12-13, which then asked for a country and a sign-in (docs/design.md section 4.3)."
+  "source": "A link the app declares. It opens the home screen and takes no place (docs/design.md section 4.4)."
 }
