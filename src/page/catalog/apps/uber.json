@@ -4,8 +4,11 @@
   "name": "Uber",
   "use": "taxi",
   "countries": ["MX"],
-  "level": "copy-and-open",
-  "tested": null,
+  "level": "filled-in",
+  "tested": {
+    "date": "2026-12-13",
+    "appVersion": "4.660.10000"
+  },
   "open": {
     "url": "https://m.uber.com/looking",
     "query": {
@@ -21,5 +24,5 @@
     }
   },
   "website": "https://m.uber.com/",
-  "source": "Uber's documented link. In Chrome on Android with no app it filled in the destination (docs/design.md section 4.2); with the app it is not tested yet."
+  "source": "Uber's documented link. It filled in the destination in the app, and on the web with no app (docs/design.md sections 4.2 and 4.4)."
 }

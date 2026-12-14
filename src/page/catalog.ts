@@ -70,7 +70,7 @@ export interface LinkTemplate {
    */
   readonly query?: Readonly<Record<string, JsonQueryValue | string>>;
   /**
-   * The address, before the query.
+   * The address, before the query. It may hold placeholders, each filled in percent-encoded.
    */
   readonly url: string;
 }
@@ -189,7 +189,8 @@ export function buildAppLink(app: CatalogApp, place: PlaceForApp): string {
     return `${encodeURIComponent(key)}=${encodeURIComponent(text)}`;
   });
 
-  return query.length > 0 ? `${open.url}?${query.join('&')}` : open.url;
+  const url = fill(open.url, Object.fromEntries(Object.entries(values).map(([key, value]) => [key, encodeForAddress(value)])));
+  return query.length > 0 ? `${url}?${query.join('&')}` : url;
 }
 
 /**
@@ -237,6 +238,16 @@ function* collectStrings(value: unknown): Generator<string, void, undefined> {
       yield* collectStrings(item);
     }
   }
+}
+
+/**
+ * Percent-encodes a value for an address. Parentheses are encoded too, because a `geo:` link wraps the place's name in them.
+ *
+ * @param value - The value.
+ * @returns The encoded value.
+ */
+function encodeForAddress(value: string): string {
+  return encodeURIComponent(value).replaceAll('(', '%28').replaceAll(')', '%29');
 }
 
 function fill(text: string, values: Readonly<Record<string, string>>): string {
@@ -308,11 +319,7 @@ function findLinkProblems(open: unknown): string[] {
 
   const unknown = Object.keys(open).filter((key) => key !== 'url' && key !== 'query');
   const problems = unknown.length > 0 ? [`open has unknown fields ${unknown.join(', ')}`] : [];
-  const { query } = open;
-
-  if (query === undefined) {
-    return problems;
-  }
+  const { query = {} } = open;
 
   if (!isRecord(query)) {
     return [...problems, 'open.query must be an object'];

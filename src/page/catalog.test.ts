@@ -37,10 +37,9 @@ const BELLAS_ARTES: PlaceForApp = {
 };
 
 const EXPECTED_LINKS: Readonly<Record<string, string>> = {
-  cabify: 'cabify://',
-  didi: 'https://oia.didiglobal.com/g/',
+  didi: 'intent://didirider.page.link/#Intent;scheme=https;package=com.didiglobal.passenger;end',
   didifood: 'gsodacustomer://',
-  indrive: 'https://indrive.com/es-mx',
+  indrive: 'intent:19.4352,-99.1412?q=19.4352,-99.1412(Palacio%20de%20Bellas%20Artes)#Intent;scheme=geo;package=sinet.startup.inDriver;end',
   rappi: 'gbrappi://',
   // Uber's documented drop[0] object, in the catalog file's key order.
   uber: 'https://m.uber.com/looking?pickup=my_location&drop%5B0%5D=%7B%22latitude%22%3A19.4352%2C%22longitude%22%3A-99.1412%2C%22addressLine1%22%3A%22Palacio%20de%20Bellas%20Artes%22%2C%22addressLine2%22%3A%22Avenida%20Ju%C3%A1rez%20SN%2C%20Centro%2C%2006050%20Ciudad%20de%20M%C3%A9xico%2C%20CDMX%2C%20M%C3%A9xico%22%7D',
@@ -140,6 +139,10 @@ describe(findEntryProblems, () => {
     ]);
   });
 
+  it('refuses an unknown placeholder in an address with no query', () => {
+    expect(findEntryProblems(makeEntry({ open: { url: 'sample://{street}' } }), 'sample.json')).toStrictEqual(['unknown placeholders street']);
+  });
+
   it('refuses what is not an object', () => {
     expect(findEntryProblems([], 'sample.json')).toStrictEqual(['not an object']);
   });
@@ -157,8 +160,18 @@ describe(buildAppLink, () => {
     expect(buildAppLink(uber, { ...BELLAS_ARTES, point: null })).toBe(uber.website);
   });
 
+  it('encodes a name that would end an address early', () => {
+    const place = { ...BELLAS_ARTES, name: 'Bar (2) #1;end' };
+    expect(buildAppLink(findApp('indrive'), place)).toContain('(Bar%20%282%29%20%231%3Bend)#Intent;');
+  });
+
+  it('falls back to the inDrive website when the card has no point', () => {
+    const indrive = findApp('indrive');
+    expect(buildAppLink(indrive, { ...BELLAS_ARTES, point: null })).toBe(indrive.website);
+  });
+
   it('fills placeholders in plain query values', () => {
-    const app: CatalogApp = { ...findApp('cabify'), open: { query: { q: '{name} @ {lat},{lon}' }, url: 'sample://go' } };
+    const app: CatalogApp = { ...findApp('rappi'), open: { query: { q: '{name} @ {lat},{lon}' }, url: 'sample://go' } };
     expect(buildAppLink(app, BELLAS_ARTES)).toBe(`sample://go?q=${encodeURIComponent('Palacio de Bellas Artes @ 19.4352,-99.1412')}`);
   });
 });

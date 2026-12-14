@@ -5,10 +5,13 @@
   "use": "delivery",
   "countries": ["MX"],
   "level": "copy-and-open",
-  "tested": null,
+  "tested": {
+    "date": "2026-12-13",
+    "appVersion": "3.2.26"
+  },
   "open": {
     "url": "gsodacustomer://"
   },
   "website": "https://www.didi-food.com/es-MX/food/",
-  "source": "Opened the app from Chrome on 2026-12-13, which then asked for a sign-in (docs/design.md section 4.3)."
+  "source": "A link the app declares. It opens the home screen and takes no place (docs/design.md section 4.4)."
 }

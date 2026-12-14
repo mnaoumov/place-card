@@ -5,10 +5,13 @@
   "use": "taxi",
   "countries": ["MX"],
   "level": "copy-and-open",
-  "tested": null,
+  "tested": {
+    "date": "2026-12-13",
+    "appVersion": "7.7.16"
+  },
   "open": {
-    "url": "https://oia.didiglobal.com/g/"
+    "url": "intent://didirider.page.link/#Intent;scheme=https;package=com.didiglobal.passenger;end"
   },
   "website": "https://web.didiglobal.com/mx/",
-  "source": "A link the app declares (docs/design.md section 4.3). Not tested yet: its globalOneTravel: link did not open the app."
+  "source": "A link the app declares for its start screen. It opens the home screen and takes no place (docs/design.md section 4.4)."
 }

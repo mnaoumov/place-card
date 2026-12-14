@@ -27,7 +27,7 @@ First: Mexico only, because that is where the apps can be tested. Ukraine and th
 
 ## 4. App catalog
 
-No app below has reached a tested level yet. On 2026-12-04 the emulator had none of them installed; the tests that need no app are in section 4.2. On 2026-12-13 four of the seven Mexico apps were installed and checked, and each stopped at a sign-in screen before showing a place (section 4.3). Each entry gets its real level and a date once tested.
+Every Mexico app was tested signed in on 2026-12-13 (section 4.4). Uber and inDrive are **filled in**; DiDi, Uber Eats, Rappi and DiDi Food are **copy and open**. Cabify was taken out, because it left Mexico in 2024. The tests that need no app are in section 4.2, and the apps' declared links in section 4.3.
 
 Levels:
 
@@ -37,14 +37,13 @@ Levels:
 
 A level is claimed only after a phone test. Until then an app is shown as copy and open.
 
-The catalog lives in `src/page/catalog/apps`, one JSON file per app, checked against [`app.schema.json`](../src/page/catalog/app.schema.json) when the page loads and by a test that builds each app's link from the Palacio de Bellas Artes. A level other than copy and open is refused without a `tested` date and app version. Each file's `open` link is the one seen to open the app on 2026-12-13 where there is one (Cabify `cabify://`, Rappi `gbrappi://`, DiDi Food `gsodacustomer://`), Uber's `/looking` link with the destination (filled in on the web, section 4.2), DiDi's declared `https://oia.didiglobal.com/g/`, and the website for inDrive and Uber Eats. Raising a level is one edit to that app's file.
+The catalog lives in `src/page/catalog/apps`, one JSON file per app, checked against [`app.schema.json`](../src/page/catalog/app.schema.json) when the page loads and by a test that builds each app's link from the Palacio de Bellas Artes. A level other than copy and open is refused without a `tested` date and app version. Each file's `open` link is one seen to open the app from Chrome on 2026-12-13. An `intent:` link is Chrome's way to aim an Android link at one app by its package: inDrive's carries the place as `geo:`. If the app is not installed, Chrome opens its Google Play page. Raising a level is one edit to that app's file.
 
 | App | Use | Countries | What is known (source, 2026-12-03) | Link to test |
 | --- | --- | --- | --- | --- |
 | Uber | taxi | MX | [Documented](https://developer.uber.com/docs/riders/ride-requests/tutorials/deep-links/introduction): `https://m.uber.com/looking` with a `drop[0]` JSON object, and the older `setPickup` action. `/ul` and `/looking` are both listed in Uber's iOS app-link file. On a PC, the `/ul` link dropped the destination and ended on a general Uber page; `/looking` returned 404 to a plain request. In Chrome on Android with no app (2026-12-04, section 4.2), `/looking` filled in the destination and `/ul` went to the Play Store. | `https://m.uber.com/looking?pickup=my_location&drop[0]={"latitude":..,"longitude":..,"addressLine1":..}` (JSON encoded), then `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=..&dropoff[longitude]=..&dropoff[formatted_address]=..` |
-| DiDi | taxi | MX | No document found. | What the app declares |
-| inDrive | taxi | MX | No document found. Its app-link file lists only `/app/` pages. | What the app declares |
-| Cabify | taxi | MX | A [2018 thread](https://github.com/dpa99c/phonegap-launch-navigator/issues/155) quotes Cabify: `cabify:///journey?json=..`. Old. | That link |
+| DiDi | taxi | MX | No document found. No declared link is known to take a place. | Tested: opens the home screen (section 4.4) |
+| inDrive | taxi | MX | No document found. Its app-link file lists only `/app/` pages. The app answers `geo:`. | Tested: `geo:` aimed at the app (section 4.4) |
 | Uber Eats | delivery | MX | No address link documented. | Open only |
 | Rappi | delivery | MX | No address link documented. Its app-link file sends nearly every `rappi.com.mx` page to the app. | Open only |
 | DiDi Food | delivery | MX | No address link documented. | Open only |
@@ -85,6 +84,8 @@ On an Android 17 emulator with Play (Chrome 145.0.7632.218, Google Maps 26.16.12
 
 ### 4.3. Installed on the emulator, not signed in (2026-12-13)
 
+The signed-in test in section 4.4 followed later the same day and settles the levels.
+
 On the same Android 17 emulator (x86_64 image with 16 KB memory pages), signed in to Google Play, with Chrome 158.0.8127.107. Each link was opened from a page in Chrome with the Palacio de Bellas Artes (19.4352, -99.1412). No app was signed in to.
 
 1. **Play refuses three apps on this image**: Uber, Uber Eats and inDrive each show "Your device isn't compatible with this version". Uber offers Uber Lite instead. They need an emulator image with 4 KB pages, and that image needs its own Google sign-in.
@@ -99,6 +100,24 @@ On the same Android 17 emulator (x86_64 image with 16 KB memory pages), signed i
 | DiDi Food | 3.2.26 | `com.xiaojukeji.didi.global.customer` | `gsodacustomer:`, `https://www.didi-food.com/*/food*`, `https://c-h5.didi-food.com/app-link/didifood`, `didi-food.onelink.me`, `https://oia.didiglobal.com/ds` and `/dle` | `gsodacustomer://` opened the app, which showed its sign-in screen |
 
 No document was found for a DiDi or DiDi Food link that carries a place, and none of the declared hosts names one.
+
+### 4.4. Signed in (2026-12-13)
+
+On a phone with Android 17 and Chrome 158.0.8127.107, signed in to each app. Rappi and Cabify were tested on the emulator of section 4.3 instead. Each link was tapped on a page in Chrome, with the Palacio de Bellas Artes (19.4352, -99.1412). Every link was tapped with the app closed; Uber's and inDrive's `geo:` and Rappi's link were also tapped with the app already open, with the same result. No ride or order was confirmed.
+
+| App | Version | Link | What opened | Level |
+| --- | --- | --- | --- | --- |
+| Uber | 4.660.10000 | `/looking` with `drop[0]`; `/ul/?action=setPickup`; `geo:` aimed at the app | All three showed the ride choices, with the Palacio de Bellas Artes as the destination and the current location as the pickup | Filled in |
+| inDrive | 5.197.0 | `geo:` aimed at the app | The fare screen, with the destination "Av. Juárez S/N", which is the palace's address, and the current location as the pickup | Filled in |
+| DiDi | 7.7.16 | `https://didirider.page.link/` aimed at the app | The home screen, with no destination | Copy and open |
+| DiDi Food | 3.2.26 | `gsodacustomer://` | The home screen, with the account's own address | Copy and open |
+| Uber Eats | 6.352.10001 | `https://www.ubereats.com/mx` | The home screen, with the account's own address | Copy and open |
+| Rappi | 8.44.20261125-90069 | `gbrappi://` | The home screen, with the account's own address | Copy and open |
+
+1. **`geo:`** is answered by Uber and inDrive. Cabify answers it too. DiDi, DiDi Food, Uber Eats and Rappi do not.
+2. **Uber keeps `/looking`**, because it also fills the destination in on the web when the app is not installed (section 4.2).
+3. **DiDi's other links do not work.** `https://oia.didiglobal.com/g/` and `globalonetravel://` start the app, which closes again at once and leaves Chrome in front. `global://` stops at the app's logo.
+4. **Cabify is out of the catalog.** It [closed in all of Mexico on 2024-10-11](https://www.xatakamovil.com/mexico/cabify-se-va-mexico-despues-decada-pais-compania-no-logro-ganancias-que-esperaba), and [its site](https://cabify.com/es) lists six countries without Mexico. Signed in, the app (8.269.1) says "Outside operating area" in central Mexico City. If a country it serves is added, its `geo:` and `cabify:///journey` links still need a test there.
 
 ## 5. Where the place comes from
 
