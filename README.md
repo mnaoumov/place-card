@@ -8,6 +8,10 @@ A place, from a maps app or your current location, turned into what you need nex
 2. a taxi app opened with the place as the destination;
 3. a delivery app opened with the place as the delivery address, prefilled where the app allows and ready to paste where it does not.
 
+<!-- markdownlint-disable MD033 -->
+<img src="images/address-card.png" alt="The address card for Londres 247 in Mexico City: street and number, apartment, colonia, postal code, city, state, country and courier notes, each with its own Copy button, then Copy the whole address and Use in an app" width="320">
+<!-- markdownlint-enable MD033 -->
+
 Status: released on 2026-12-14, for Mexico first, as a web app for PC and Android, and on iPhone through an Apple Shortcut you make once ([iPhone](#iphone)). The [design](docs/design.md) was approved on 2026-12-03. It is the address card at [place.mnaoumov.dev](https://place.mnaoumov.dev): paste a maps link, an address or coordinates, share a place from a maps app on Android or iPhone, or use your location, and get one line per address part with a copy button on each. Save a card to keep it in this browser, with its edited lines, apartment and notes; saved places open offline, and move between browsers as an exported file. From the card, "Use in an app" copies the address and opens a taxi or delivery app for Mexico (Uber, DiDi, inDrive, Uber Eats, Rappi, DiDi Food), with apps you can pin or hide. Each app says in words whether it takes the place: Uber and inDrive open with the destination filled in, and in the others you paste the copied address. On a PC, a QR code opens the same card on your phone.
 
 ## How it works
