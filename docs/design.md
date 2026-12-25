@@ -175,7 +175,15 @@ A found number is only the nearest known one. It can still be wrong.
 
 Google is clearly better on the colonia, and [its terms](https://cloud.google.com/maps-platform/terms) rule it out twice: 3.2.3(e) forbids using its core services "with or near a non-Google Map", and the card's map is OpenFreeMap; 3.2.3(b) forbids caching its content, and saved places keep the address. So the gap is to be closed without Google.
 
-**Correos de México's postal code list is ruled out too (checked 2026-12-20).** Its national catalogue names every colonia (`asentamiento`) of each postal code, which is exactly what the empty line needs. But the file itself, downloaded from [its download page](https://www.correosdemexico.gob.mx/SSLServicios/ConsultaCP/CodigoPostal_Exportar.aspx), opens with its terms: free "para uso particular", with neither sale, "total o parcial", nor "distribución a terceros" allowed. A public MIT repository and a public page that serves a code's colonias both hand it to others, so it is neither bundled nor served. The open data SEPOMEX publishes on datos.gob.mx (`codigos_postales_entidad_federativa_2026`, CC BY 4.0) is described as the outline of each postal code ("delimitación geográfica"); its files could not be opened here to see whether they name colonias. The colonia line stays empty and marked outside Mexico City until a source that allows this use is found; the next one to check is INEGI's business directory (DENUE), whose entries carry a colonia and a postal code.
+**Correos de México's postal code list is ruled out too (checked 2026-12-20).** Its national catalogue names every colonia (`asentamiento`) of each postal code, which is exactly what the empty line needs. But the file itself, downloaded from [its download page](https://www.correosdemexico.gob.mx/SSLServicios/ConsultaCP/CodigoPostal_Exportar.aspx), opens with its terms: free "para uso particular", with neither sale, "total o parcial", nor "distribución a terceros" allowed. A public MIT repository and a public page that serves a code's colonias both hand it to others, so it is neither bundled nor served. The open data SEPOMEX publishes on datos.gob.mx (`codigos_postales_entidad_federativa_2026`, CC BY 4.0) is described as the outline of each postal code ("delimitación geográfica"); its files could not be opened here to see whether they name colonias.
+
+**Choice for the empty colonia line: INEGI's business directory, DENUE, as choices only (checked 2026-12-22).** Every business in it carries a colonia, a postal code and a point.
+
+1. **Its terms allow this use.** [INEGI's terms of free use](https://www.inegi.org.mx/inegi/terminos.html) let anyone copy, publish, adapt and commercially use its information. They ask for the credit ("Fuente: INEGI" and the product), a note of what was changed, and no suggestion that INEGI endorses the result. They set no limit on caching or on whose map is shown beside it. The credit is in the page's footer.
+2. **It is as good as Google was.** The same ten places were tried against the downloadable DENUE files of May 2026. The right colonia was among the nearest three names within 250 m at 5 of the 7 places whose site names one, the same as Google's 5. The two misses are rural site museums with no business within 500 m. At the three places whose site names none, the choices held the colonia Google gave.
+3. **It is too noisy to fill in.** One nearest business had its own name typed as the colonia, a rural one gave its locality, and one colonia is spelled `Cerrillo`, `El Cerrillo` and `Del Cerrillo`. So the helper merges spellings, drops a name equal to the locality, and offers at most three names as buttons under the empty line. The line stays empty and marked until one is tapped.
+4. **It is asked live, not bundled.** A colonia grid for the whole country would be tens of megabytes and would go stale with each new edition. The API needs a free token, which INEGI sends by email. Without the token the line only stays empty, as before.
+5. **Not yet seen live:** the API's answer with a real token. The adapter follows INEGI's documentation, and the score above comes from the files. A wrong token gets a normal (200) answer with the text "No Autorizado", which the helper treats as a failure.
 
 **Live check, 2026-12-05** (the deployed card at `place.mnaoumov.dev`, Geoapify key set):
 
@@ -199,7 +207,7 @@ The map is [OpenFreeMap](https://openfreemap.org/): free, no key, no cookies, wi
 Rules for the card:
 
 1. Address formats come from Google's open address data (the data behind `libaddressinput`), bundled at build time. It gives the line order, the required lines and the postal code check. For Mexico it has a neighbourhood line labelled as such. Other countries get their own order from the same data when they are added (for Ukraine: street, city, region, postal code).
-2. A line that was not found is empty and marked, never guessed.
+2. A line that was not found is empty and marked, never guessed. An empty colonia line in Mexico may offer nearby names, which fill it only when one is tapped.
 3. Apartment, floor, entrance and courier notes are always typed by you. They are kept with a saved place, and a switch decides whether the one-line form includes them.
 4. Ukrainian and Mexican addresses stay in the local language by default, since local sites expect it. A Latin-letters switch serves foreign shops.
 5. Names and phone numbers are not part of the card.
@@ -210,7 +218,7 @@ Rules for the card:
 2. The helper takes only POST requests, so a place is never in a web address that a server logs. It keeps nothing.
 3. Cloudflare turns logging **on** by default for [new Workers](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), so it is switched off in the configuration, and a test checks that.
 4. The helper follows links only on a fixed list of maps hosts, at most five steps, so it cannot be used to reach other sites. It also limits requests per minute.
-5. Lookups go through the helper, so Geoapify sees the place but not who asked. The page says so before the first lookup.
+5. Lookups go through the helper, so Geoapify sees the place but not who asked. The same holds for INEGI, which is asked only when a Mexican card's colonia line is empty. The page says so before the first lookup.
 6. Shares arrive by POST and are handled on the device.
 7. Map tiles come straight from OpenFreeMap, which sees the area on screen and your IP address. The map loads only when it is opened or needed.
 
@@ -230,7 +238,7 @@ Rules for the card:
 
 1. TypeScript, plain web components and Vite, with MapLibre loaded only for the map. The page is small enough not to need a framework.
 2. The catalog is data: one JSON file per app, checked by a schema, with a test that builds each link from a fixed place (section 4). The QR code is drawn with [`uqr`](https://github.com/unjs/uqr) (MIT, no dependencies) as an SVG built with DOM calls.
-3. One Cloudflare Worker serves both the page and the helper (`/api/expand`, `/api/lookup`). Everything is one address, so no cross-site rules apply. The free plan allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and 10 ms of processing each.
+3. One Cloudflare Worker serves both the page and the helper (`/api/expand`, `/api/lookup`, `/api/colonias`). Everything is one address, so no cross-site rules apply. The free plan allows [100,000 requests a day](https://developers.cloudflare.com/workers/platform/limits/) and 10 ms of processing each.
 4. Address: `place.mnaoumov.dev`, for the reason in section 2. The domain's name servers are already at Cloudflare.
 5. The card works offline for saved places. The service worker keeps the page, and the files it names, at install, and answers the page network first and the built files (whose names change with their content) from the cache first. Lookups, the helper and shares are never cached.
 

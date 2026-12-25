@@ -163,6 +163,31 @@ a {
   font-size: 0.8125rem;
 }
 
+/* The choices take a row of their own under the line, so its Copy button stays beside the input. */
+.row:has(> .colonia-choices) {
+  flex-wrap: wrap;
+}
+
+.colonia-choices {
+  flex: 0 0 100%;
+}
+
+.colonia-choices .muted {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.colonia-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.colonia-choice {
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+}
+
 .switch {
   display: flex;
   align-items: center;

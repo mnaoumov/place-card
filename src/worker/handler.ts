@@ -4,9 +4,11 @@
  * Answers every request the Worker gets: the helper under `/api/`, and the page for everything else.
  */
 
+import type { FindColonias } from './denue.ts';
 import type { FetchLink } from './expand.ts';
 import type { Geocoder } from './lookup.ts';
 
+import { createDenueColonias } from './denue.ts';
 import {
   ExpandInputError,
   expandLink
@@ -18,11 +20,12 @@ import {
 } from './lookup.ts';
 
 /**
- * The largest request body `/api/expand` and `/api/lookup` read, in bytes. A link or an address is far shorter.
+ * The largest request body `/api/expand`, `/api/lookup` and `/api/colonias` read, in bytes. A link or an address is far shorter.
  */
 export const MAX_BODY_BYTES = 4096;
 
 const API_PREFIX = '/api/';
+const COLONIAS_PATH = '/api/colonias';
 const EXPAND_PATH = '/api/expand';
 const LOOKUP_PATH = '/api/lookup';
 const SHARE_PATH = '/share';
@@ -56,6 +59,14 @@ export interface Env {
    */
   readonly ASSETS: AssetsBinding;
   /**
+   * The per-minute limit on `/api/colonias`.
+   */
+  readonly COLONIAS_RATE_LIMIT: RateLimitBinding;
+  /**
+   * The DENUE API token, a Worker secret. Without it `/api/colonias` answers that colonia choices are not set up.
+   */
+  readonly DENUE_TOKEN?: string;
+  /**
    * The per-minute limit on `/api/expand`.
    */
   readonly EXPAND_RATE_LIMIT: RateLimitBinding;
@@ -81,6 +92,10 @@ export interface HandleRequestParams {
    * Opens one link without following its redirect.
    */
   readonly fetchLink: FetchLink;
+  /**
+   * Finds the colonias near a point, or `null` when that is not set up.
+   */
+  readonly findColonias: FindColonias | null;
   /**
    * The lookup service, or `null` when it is not set up.
    */
@@ -135,6 +150,17 @@ interface ExpandRequestBody {
 }
 
 /**
+ * Makes the colonia finder the Worker's bindings allow.
+ *
+ * @param env - The bindings.
+ * @returns The DENUE finder, or `null` when no token is set.
+ */
+export function createColoniaFinder(env: Env): FindColonias | null {
+  const token = env.DENUE_TOKEN?.trim();
+  return token ? createDenueColonias({ fetchUrl: async (url) => await fetch(url), token }) : null;
+}
+
+/**
  * Makes the lookup service the Worker's bindings allow.
  *
  * @param env - The bindings.
@@ -172,6 +198,10 @@ export async function handleRequest(params: HandleRequestParams): Promise<Respon
     return await handleLookup(params);
   }
 
+  if (pathname === COLONIAS_PATH) {
+    return await handleColonias(params);
+  }
+
   if (pathname === SHARE_PATH && params.request.method === 'POST') {
     return handleShareFallback(params.request);
   }
@@ -179,6 +209,31 @@ export async function handleRequest(params: HandleRequestParams): Promise<Respon
   return pathname.startsWith(API_PREFIX)
     ? jsonResponse({ error: 'Not found.' }, HTTP_NOT_FOUND)
     : await params.env.ASSETS.fetch(params.request);
+}
+
+async function handleColonias(params: HandleRequestParams): Promise<Response> {
+  const { env, findColonias, request } = params;
+  const checked = await validatePost(request, env.COLONIAS_RATE_LIMIT);
+
+  if (checked.response) {
+    return checked.response;
+  }
+
+  const coloniasRequest = readLookupRequest(checked.text);
+
+  if (coloniasRequest === null || !('point' in coloniasRequest)) {
+    return jsonResponse({ error: 'Send JSON with a "point" with "lat" and "lon".' }, HTTP_BAD_REQUEST);
+  }
+
+  if (findColonias === null) {
+    return jsonResponse({ error: 'Colonia choices are not set up yet.' }, HTTP_SERVICE_UNAVAILABLE);
+  }
+
+  try {
+    return jsonResponse({ choices: await findColonias(coloniasRequest.point) });
+  } catch {
+    return jsonResponse({ error: 'The business directory could not be reached.' }, HTTP_BAD_GATEWAY);
+  }
 }
 
 async function handleExpand(params: HandleRequestParams): Promise<Response> {

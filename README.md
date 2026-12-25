@@ -21,7 +21,8 @@ One Cloudflare Worker serves the page and a small helper:
 - `POST /api/expand` with `{"url": "<maps short link>"}` follows the link's redirects and answers with the full link it stands for. A web page cannot do this itself, because the browser hides where a redirect leads.
 - It opens only maps short links (`maps.app.goo.gl`, `goo.gl/maps`, `maps.apple`), at most five of them, and limits requests per minute, so it cannot be used to reach other sites. The full Google Maps or Apple Maps link they lead to is returned without being opened: it already holds the place, and Google answers a server that opens it with a bot check.
 - `POST /api/lookup` with `{"query": "<address or name>"}` or `{"point": {"lat": .., "lon": ..}}` looks the place up with [Geoapify](https://www.geoapify.com/), so Geoapify sees the place but not who asked. Its key is a Worker secret, `GEOAPIFY_API_KEY`; without it the page says lookups are not set up and still shows what the link held.
-- Both accept only POST, so a place is never part of a web address a server could log, and Workers logs are switched off in [`wrangler.jsonc`](wrangler.jsonc), with a test that fails if they are turned on.
+- `POST /api/colonias` with `{"point": {"lat": .., "lon": ..}}` answers with up to three colonias that businesses near the point give, from [INEGI's DENUE](https://www.inegi.org.mx/app/mapa/denue/). The page asks only when a Mexican card's colonia line is empty, and fills the line only when you tap a name. Its token is a Worker secret, `DENUE_TOKEN`; without it no names are offered.
+- All three accept only POST, so a place is never part of a web address a server could log, and Workers logs are switched off in [`wrangler.jsonc`](wrangler.jsonc), with a test that fails if they are turned on.
 
 The page reads Google Maps, Apple Maps, Waze, OpenStreetMap and `geo:` links and coordinates on the device. The card's line order and checks come from Google's open address data. The map is [OpenFreeMap](https://openfreemap.org/) and loads only when it is opened. An Android share is taken by the service worker and never leaves the device. Saved places are kept in the browser's own storage, with no account, sync, analytics or cookie, and the service worker keeps the page itself so they open with no connection.
 
@@ -57,7 +58,7 @@ Last searched for similar projects on 2026-12-03.
 ```bash
 npm install
 npm run build    # builds the page into dist/
-npm run dev      # builds, then serves the page and the Worker locally; put GEOAPIFY_API_KEY=<key> in .dev.vars for lookups
+npm run dev      # builds, then serves the page and the Worker locally; put GEOAPIFY_API_KEY=<key> in .dev.vars for lookups, and DENUE_TOKEN=<token> for colonia choices
 npm test
 ```
 

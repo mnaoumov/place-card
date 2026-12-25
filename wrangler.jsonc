@@ -27,8 +27,14 @@
       "namespace_id": "8217",
       "simple": { "limit": 20, "period": 60 },
     },
+    {
+      // Colonia choices from INEGI's DENUE, asked only for a Mexican card whose colonia line is empty.
+      "name": "COLONIAS_RATE_LIMIT",
+      "namespace_id": "10412",
+      "simple": { "limit": 20, "period": 60 },
+    },
   ],
-  // GEOAPIFY_API_KEY is a secret: `npx wrangler secret put GEOAPIFY_API_KEY`, and `.dev.vars` for `npm run dev`.
+  // GEOAPIFY_API_KEY and DENUE_TOKEN are secrets: `npx wrangler secret put <name>`, and `.dev.vars` for `npm run dev`.
   // Cloudflare turns Workers logs on for new Workers. The helper keeps nothing, so they stay off,
   // and scripts/wrangler-config.test.ts fails if this changes (docs/design.md section 7).
   "observability": {

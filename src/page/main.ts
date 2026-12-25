@@ -20,7 +20,10 @@ import type {
   SavedPlace
 } from './saved-places.ts';
 
-import { siteApi } from './api.ts';
+import {
+  findNearbyColonias,
+  siteApi
+} from './api.ts';
 import { AppPreferenceStore } from './app-preferences.ts';
 import { renderAppsScreen } from './apps-screen.ts';
 import { readCardLink } from './card-link.ts';
@@ -307,6 +310,7 @@ class PlacePage {
     this.showScreen(this.cardScreen);
     renderCard({
       container: this.cardScreen,
+      findColonias: findNearbyColonias,
       onForget: (id) => {
         const isForgotten = this.store.remove(id);
         this.showSavedPlaces();

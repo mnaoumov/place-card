@@ -5,7 +5,10 @@
  * (`docs/design.md` sections 6 and 8). A line that was not found stays empty and is marked, never guessed.
  */
 
-import type { GeoPoint } from '../shared/place.ts';
+import type {
+  ColoniaChoice,
+  GeoPoint
+} from '../shared/place.ts';
 import type {
   AddressFormat,
   CardField,
@@ -49,6 +52,10 @@ export interface RenderCardParams {
    * The element the card replaces the content of.
    */
   readonly container: HTMLElement;
+  /**
+   * Finds the colonias near a point, offered under an empty colonia line on a Mexican card.
+   */
+  readonly findColonias: (point: GeoPoint) => Promise<readonly ColoniaChoice[]>;
   /**
    * Called by the Forget button of a saved place.
    */
@@ -221,6 +228,43 @@ class AddressCard {
     heading.focus();
   }
 
+  /**
+   * Offers the colonias nearby businesses give, as buttons that fill the line only when tapped: the names are not
+   * checked and neighbours can disagree (`docs/design.md` section 6).
+   *
+   * @param input - The colonia line.
+   * @param point - The card's point.
+   * @returns The element the choices appear in once they arrive.
+   */
+  public drawColoniaChoices(input: HTMLInputElement, point: GeoPoint): HTMLElement {
+    const wrapper = element('div', '', 'colonia-choices');
+    wrapper.hidden = true;
+
+    this.params.findColonias(point).then((choices) => {
+      if (choices.length === 0) {
+        return;
+      }
+
+      const intro = element('p', 'Colonias that businesses nearby give (INEGI, DENUE), not checked. Tap one to use it:', 'muted');
+      const buttons = element('div', '', 'colonia-buttons');
+
+      for (const choice of choices) {
+        const button = element('button', choice.postalCode ? `${choice.name} (${choice.postalCode})` : choice.name, 'colonia-choice');
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          input.value = choice.name;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        buttons.append(button);
+      }
+
+      wrapper.append(intro, buttons);
+      wrapper.hidden = false;
+    }).catch(console.error);
+
+    return wrapper;
+  }
+
   public drawMapToggle(place: CardPlace): HTMLElement {
     const wrapper = element('div', '', 'map-wrapper');
     const open = element('button', 'Show the map to correct the pin', 'wide');
@@ -288,6 +332,10 @@ class AddressCard {
     input.setAttribute('aria-describedby', note.id);
     field.append(label, input, note);
     row.append(field, makeCopyButton({ caption: 'Copy', getText: () => this.shown(input.value), what: line.label }));
+
+    if (line.field === 'neighbourhood' && countryCode?.toUpperCase() === 'MX' && this.place.point && !input.value.trim()) {
+      row.append(this.drawColoniaChoices(input, this.place.point));
+    }
 
     return {
       row,
