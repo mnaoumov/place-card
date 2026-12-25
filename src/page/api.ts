@@ -5,7 +5,12 @@
  * (`docs/design.md` section 7).
  */
 
-import type { LookupAnswer } from '../shared/place.ts';
+import type {
+  ColoniaChoice,
+  ColoniasAnswer,
+  GeoPoint,
+  LookupAnswer
+} from '../shared/place.ts';
 import type {
   Api,
   LookupOutcome
@@ -40,6 +45,21 @@ export const siteApi: Api = {
     }
   }
 };
+
+/**
+ * Asks for the colonias businesses near a point give, for an empty colonia line (`docs/design.md` section 6).
+ *
+ * @param point - The card's point.
+ * @returns The colonias, nearest first; none when the helper is not set up, fails or finds no business.
+ */
+export async function findNearbyColonias(point: GeoPoint): Promise<readonly ColoniaChoice[]> {
+  try {
+    const answer = await postJson<ErrorAnswer & Partial<ColoniasAnswer>>('/api/colonias', JSON.stringify({ point }));
+    return Array.isArray(answer.choices) ? answer.choices : [];
+  } catch {
+    return [];
+  }
+}
 
 async function postJson<T>(path: string, body: string): Promise<T> {
   const response = await fetch(path, {

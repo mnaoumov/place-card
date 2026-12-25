@@ -1,7 +1,7 @@
 /**
  * @file
  *
- * The shapes the page and the Worker exchange through `/api/lookup`.
+ * The shapes the page and the Worker exchange through `/api/lookup` and `/api/colonias`.
  */
 
 /**
@@ -40,6 +40,31 @@ export interface AddressParts {
    * The street, without the house number.
    */
   readonly street: null | string;
+}
+
+/**
+ * One colonia offered for an empty colonia line, from INEGI's business directory (DENUE): the name a business
+ * near the point gave, not a checked one (`docs/design.md` section 6).
+ */
+export interface ColoniaChoice {
+  /**
+   * The colonia, as the nearby businesses write it.
+   */
+  readonly name: string;
+  /**
+   * The postal code those businesses give with it, or `null` when none did.
+   */
+  readonly postalCode: null | string;
+}
+
+/**
+ * The answer of `/api/colonias`.
+ */
+export interface ColoniasAnswer {
+  /**
+   * The colonias near the point, nearest first. Empty when no business is near.
+   */
+  readonly choices: readonly ColoniaChoice[];
 }
 
 /**

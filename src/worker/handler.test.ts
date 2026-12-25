@@ -5,6 +5,7 @@ import {
 } from 'vitest';
 
 import type {
+  ColoniaChoice,
   GeoPoint,
   LookupPlace
 } from '../shared/place.ts';
@@ -15,6 +16,7 @@ import type {
 import type { Geocoder } from './lookup.ts';
 
 import {
+  createColoniaFinder,
   createGeocoder,
   handleRequest,
   MAX_BODY_BYTES
@@ -35,6 +37,12 @@ function createHarness(isAllowed = true): Harness {
     env: {
       ASSETS: {
         fetch: servePage
+      },
+      COLONIAS_RATE_LIMIT: {
+        limit: ({ key }): Promise<RateLimitOutcome> => {
+          limitedKeys.push(`colonias:${key}`);
+          return Promise.resolve({ success: isAllowed });
+        }
       },
       EXPAND_RATE_LIMIT: {
         limit: ({ key }): Promise<RateLimitOutcome> => {
@@ -65,6 +73,10 @@ function post(body: string): Request {
   return new Request(`${ORIGIN}/api/expand`, { body, headers: { 'cf-connecting-ip': '203.0.113.7' }, method: 'POST' });
 }
 
+function postColonias(body: string): Request {
+  return new Request(`${ORIGIN}/api/colonias`, { body, headers: { 'cf-connecting-ip': '203.0.113.7' }, method: 'POST' });
+}
+
 function postLookup(body: string): Request {
   return new Request(`${ORIGIN}/api/lookup`, { body, headers: { 'cf-connecting-ip': '203.0.113.7' }, method: 'POST' });
 }
@@ -77,7 +89,7 @@ describe('handleRequest', () => {
   it('expands a posted link', async () => {
     const harness = createHarness();
 
-    const response = await handleRequest({ env: harness.env, fetchLink, geocoder: null, request: post(JSON.stringify({ url: SHORT })) });
+    const response = await handleRequest({ env: harness.env, fetchLink, findColonias: null, geocoder: null, request: post(JSON.stringify({ url: SHORT })) });
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
@@ -86,14 +98,14 @@ describe('handleRequest', () => {
   });
 
   it('refuses GET, so a place never sits in a logged address', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: new Request(`${ORIGIN}/api/expand?url=${SHORT}`) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: new Request(`${ORIGIN}/api/expand?url=${SHORT}`) });
 
     expect(response.status).toBe(405);
     expect(response.headers.get('allow')).toBe('POST');
   });
 
   it('answers 429 once the client is over its limit', async () => {
-    const response = await handleRequest({ env: createHarness(false).env, fetchLink, geocoder: null, request: post(JSON.stringify({ url: SHORT })) });
+    const response = await handleRequest({ env: createHarness(false).env, fetchLink, findColonias: null, geocoder: null, request: post(JSON.stringify({ url: SHORT })) });
 
     expect(response.status).toBe(429);
   });
@@ -102,13 +114,13 @@ describe('handleRequest', () => {
     const harness = createHarness();
     const request = new Request(`${ORIGIN}/api/expand`, { body: JSON.stringify({ url: SHORT }), method: 'POST' });
 
-    await handleRequest({ env: harness.env, fetchLink, geocoder: null, request });
+    await handleRequest({ env: harness.env, fetchLink, findColonias: null, geocoder: null, request });
 
     expect(harness.limitedKeys).toEqual(['unknown']);
   });
 
   it('refuses a body over the size limit', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: post('x'.repeat(MAX_BODY_BYTES + 1)) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: post('x'.repeat(MAX_BODY_BYTES + 1)) });
 
     expect(response.status).toBe(413);
   });
@@ -120,32 +132,32 @@ describe('handleRequest', () => {
     '{}',
     '{"url":5}'
   ])('refuses the body %s', async (body) => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: post(body) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: post(body) });
 
     expect(response.status).toBe(400);
   });
 
   it('refuses a link that is not on a maps host', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: post(JSON.stringify({ url: 'https://example.com/' })) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: post(JSON.stringify({ url: 'https://example.com/' })) });
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: 'Only https maps short links are expanded.' });
   });
 
   it('answers 502 when the maps site cannot be reached', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink: failingFetch, geocoder: null, request: post(JSON.stringify({ url: SHORT })) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink: failingFetch, findColonias: null, geocoder: null, request: post(JSON.stringify({ url: SHORT })) });
 
     expect(response.status).toBe(502);
   });
 
   it('answers 404 for any other API path', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: new Request(`${ORIGIN}/api/other`) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: new Request(`${ORIGIN}/api/other`) });
 
     expect(response.status).toBe(404);
   });
 
   it('serves the page for every other path', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: new Request(`${ORIGIN}/`) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: new Request(`${ORIGIN}/`) });
 
     expect(await response.text()).toBe('<html></html>');
   });
@@ -153,7 +165,7 @@ describe('handleRequest', () => {
   it('sends a share the service worker missed back home, without reading it', async () => {
     const request = new Request(`${ORIGIN}/share`, { body: 'text=secret', method: 'POST' });
 
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request });
 
     expect(response.status).toBe(303);
     expect(response.headers.get('location')).toBe(`${ORIGIN}/?share=missed`);
@@ -198,6 +210,7 @@ describe('handleRequest /api/lookup', () => {
     const response = await handleRequest({
       env: harness.env,
       fetchLink,
+      findColonias: null,
       geocoder: createGeocoderSpy(calls),
       request: postLookup(JSON.stringify({ query: ' Bellas Artes ' }))
     });
@@ -215,6 +228,7 @@ describe('handleRequest /api/lookup', () => {
     await handleRequest({
       env: createHarness().env,
       fetchLink,
+      findColonias: null,
       geocoder: createGeocoderSpy(calls),
       request: postLookup(JSON.stringify({ point: { lat: 19.4, lon: -99.1 } }))
     });
@@ -223,31 +237,31 @@ describe('handleRequest /api/lookup', () => {
   });
 
   it('refuses GET', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: new Request(`${ORIGIN}/api/lookup`) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: new Request(`${ORIGIN}/api/lookup`) });
 
     expect(response.status).toBe(405);
   });
 
   it('answers 429 once the client is over its limit', async () => {
-    const response = await handleRequest({ env: createHarness(false).env, fetchLink, geocoder: null, request: postLookup('{"query":"x"}') });
+    const response = await handleRequest({ env: createHarness(false).env, fetchLink, findColonias: null, geocoder: null, request: postLookup('{"query":"x"}') });
 
     expect(response.status).toBe(429);
   });
 
   it('refuses a body over the size limit', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: postLookup('x'.repeat(MAX_BODY_BYTES + 1)) });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: postLookup('x'.repeat(MAX_BODY_BYTES + 1)) });
 
     expect(response.status).toBe(413);
   });
 
   it('refuses a body that is not a lookup', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: postLookup('{"query":""}') });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: postLookup('{"query":""}') });
 
     expect(response.status).toBe(400);
   });
 
   it('answers 503 while no lookup service is set up', async () => {
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder: null, request: postLookup('{"query":"x"}') });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: postLookup('{"query":"x"}') });
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'Address lookups are not set up yet.' });
@@ -259,7 +273,7 @@ describe('handleRequest /api/lookup', () => {
       search: () => Promise.reject(new Error('down'))
     };
 
-    const response = await handleRequest({ env: createHarness().env, fetchLink, geocoder, request: postLookup('{"query":"x"}') });
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder, request: postLookup('{"query":"x"}') });
 
     expect(response.status).toBe(502);
   });
@@ -273,5 +287,73 @@ describe('createGeocoder', () => {
 
   it('makes one with a key', () => {
     expect(createGeocoder({ ...createHarness().env, GEOAPIFY_API_KEY: 'key' })).not.toBeNull();
+  });
+});
+
+describe('handleRequest /api/colonias', () => {
+  const CHOICE: ColoniaChoice = { name: 'Barrio de Guadalupe', postalCode: '29230' };
+  const POINT_BODY = '{"point":{"lat":1,"lon":1}}';
+
+  it('offers the colonias near a point', async () => {
+    const asked: GeoPoint[] = [];
+    const harness = createHarness();
+
+    const response = await handleRequest({
+      env: harness.env,
+      fetchLink,
+      findColonias: (point) => {
+        asked.push(point);
+        return Promise.resolve([CHOICE]);
+      },
+      geocoder: null,
+      request: postColonias(JSON.stringify({ point: { lat: 16.73, lon: -92.63 } }))
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual({ choices: [CHOICE] });
+    expect(asked).toEqual([{ lat: 16.73, lon: -92.63 }]);
+    expect(harness.limitedKeys).toEqual(['colonias:203.0.113.7']);
+  });
+
+  it('refuses a text, since only a point has neighbours', async () => {
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: postColonias('{"query":"x"}') });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('refuses GET and answers 429 over the limit', async () => {
+    const get = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: new Request(`${ORIGIN}/api/colonias`) });
+    const limited = await handleRequest({ env: createHarness(false).env, fetchLink, findColonias: null, geocoder: null, request: postColonias(POINT_BODY) });
+
+    expect(get.status).toBe(405);
+    expect(limited.status).toBe(429);
+  });
+
+  it('answers 503 while no token is set', async () => {
+    const response = await handleRequest({ env: createHarness().env, fetchLink, findColonias: null, geocoder: null, request: postColonias(POINT_BODY) });
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'Colonia choices are not set up yet.' });
+  });
+
+  it('answers 502 when the directory fails', async () => {
+    const response = await handleRequest({
+      env: createHarness().env,
+      fetchLink,
+      findColonias: () => Promise.reject(new Error('down')),
+      geocoder: null,
+      request: postColonias(POINT_BODY)
+    });
+
+    expect(response.status).toBe(502);
+  });
+});
+
+describe('createColoniaFinder', () => {
+  it('makes none without a token, and one with it', () => {
+    expect(createColoniaFinder(createHarness().env)).toBeNull();
+    expect(createColoniaFinder({ ...createHarness().env, DENUE_TOKEN: ' ' })).toBeNull();
+    expect(createColoniaFinder({ ...createHarness().env, DENUE_TOKEN: 'token' })).not.toBeNull();
   });
 });
