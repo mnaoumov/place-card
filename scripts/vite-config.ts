@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const SERVICE_WORKER_ENTRY = 'sw';
-// MapLibre is one lazy chunk of about 1.1 MB, loaded only when a map is opened.
+// MapLibre is one deferred chunk of about 1.1 MB, loaded only when a map is opened.
 const CHUNK_SIZE_WARNING_LIMIT_KB = 1200;
 
 export const config = defineConfig({
