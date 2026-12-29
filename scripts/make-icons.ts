@@ -2,7 +2,7 @@
  * @file
  *
  * Draws the app icons into `src/page/public` (`icon-192.png`, `icon-512.png`): a white map pin on the accent
- * colour, kept inside the middle 80% so the maskable form is not cut. Run with `npx jiti scripts/make-icons.ts`
+ * colour, kept inside the middle 80% so the maskable form is not cut. Run with `node scripts/make-icons.ts`
  * after changing the drawing; the PNG files are committed.
  */
 

@@ -261,7 +261,7 @@ class PlacePage {
   }
 
   public run(promise: Promise<void>): void {
-    promise.catch((error: unknown) => {
+    promise.catch((error) => {
       console.error(error);
       this.setMessage('Something went wrong. Try again.');
       this.showScreen(this.startScreen);
