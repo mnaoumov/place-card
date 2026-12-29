@@ -162,7 +162,7 @@ export function readCatalog(files: Readonly<Record<string, unknown>>): readonly 
 /**
  * Every app in `catalog/apps`, by name. A new app is one new file there.
  */
-export const CATALOG: readonly CatalogApp[] = readCatalog(import.meta.glob('./catalog/apps/*.json', { eager: true, import: 'default' }));
+export const CATALOG = readCatalog(import.meta.glob('./catalog/apps/*.json', { eager: true, import: 'default' }));
 
 /**
  * Builds the link an app is opened with.
@@ -261,7 +261,7 @@ function fillJson(value: unknown, values: Readonly<Record<string, string>>): unk
   }
 
   if (Array.isArray(value)) {
-    return value.map((item: unknown) => fillJson(item, values));
+    return value.map((item) => fillJson(item, values));
   }
 
   if (isRecord(value)) {
