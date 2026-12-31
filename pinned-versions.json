@@ -43,6 +43,13 @@
       "manualCheck": "When the @typescript-eslint/typescript-estree this tree resolves declares minimatch ^11.0.8 or later, the override and this entry can go.",
       "section": "overrides",
       "why": "Clears minimatch GHSA-c859-jr93-m5j4: the @typescript-eslint/typescript-estree this tree resolves declares minimatch below 11, which has no fix. It calls only minimatch(), new Minimatch().match() or minimatch.match(), which minimatch 11 keeps."
+    },
+    "ws": {
+      "check": "node -e \"const fs=require('node:fs');process.stdout.write(JSON.parse(fs.readFileSync('node_modules/miniflare/package.json','utf8')).dependencies.ws)\"",
+      "expect": "8.23.1",
+      "manualCheck": "When the miniflare this tree resolves pins ws 8.23.4 or later, the override and this entry can go.",
+      "section": "overrides",
+      "why": "Clears ws GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w and GHSA-25qv-j4h4-x525: miniflare pins ws 8.23.1 exactly, on its newest release too, and the fixes are in 8.23.2 and 8.23.4, patch releases of the same minor."
     }
   }
 }
